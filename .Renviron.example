@@ -1,4 +1,4 @@
 # Edit values and rename to .Renviron
 MAX_CORES = 8
-BRMS_BACKEND = "cmdstanr"
+BRMS_BACKEND = "stanli"
 BRMS_THREADS = 2
