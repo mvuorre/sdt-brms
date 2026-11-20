@@ -31,6 +31,7 @@ format:
     toc: true
     toc-depth: 1
     wordcount: true
+    codefont: iosevka
     citeproc: true
     include-before-body:
       - text: "#show <refs>: set par(hanging-indent: 1.4em)"
@@ -88,7 +89,6 @@ library(brms)
 library(tidyverse)
 ```
 
-
 ```{r}
 #| label: setup
 #| code-summary: R setup
@@ -96,6 +96,10 @@ library(tidyverse)
 
 # Output options
 is_html <- is_html_output()
+
+# Figure sizes (for one/two col PDF and HTML)
+fig_col <- if (is_html) 6.5 else 3.2
+fig_full <- if (is_html) 8 else 6.69
 opts_chunk$set(
   eval = TRUE,
   cache = TRUE,
@@ -103,30 +107,26 @@ opts_chunk$set(
   error = FALSE,
   message = FALSE,
   collapse = TRUE,
-  dpi = 300,
   dev = "svglite",
-  fig.width = 3.4,
+  fig.width = fig_col,
   fig.asp = 0.618,
   echo = is_html
 )
 
-# Plotting options
-plot_font <- ifelse(is_html, "Fira Sans", "Libertinus Serif")
-plot_font_size <- ifelse(is_html, 8, 10)
-plot_annotation_size <- plot_font_size / 3.5
-update_geom_defaults("text", list(family = plot_font))
-my_theme <- function(base_size = base_size) {
-  theme_classic(base_size = base_size, base_family = plot_font) +
+plot_font <- if (is_html) "Fira Sans" else "Libertinus Serif"
+plot_font_size <- if (is_html) 11 else 10
+my_theme <- function(base_size, base_family) {
+  theme_classic(base_size = base_size, base_family = base_family) +
     theme(
+      geom = element_geom(fontsize = 0.8 * base_size),
       strip.text = element_text(color = "black", hjust = 0),
       strip.background = element_rect(color = NA, fill = NA),
-      strip.text.x = element_text(size = rel(0.9)),
       line = element_line(linewidth = .25),
       plot.tag = element_text(size = rel(1)),
       plot.tag.location = "margin"
     )
 }
-theme_set(my_theme(plot_font_size))
+theme_set(my_theme(plot_font_size, plot_font))
 
 # Model estimation options, customize in .Renviron
 dir.create("cache", FALSE)
@@ -166,13 +166,13 @@ The participants then decide, based on whether current evidence exceeds their cr
 ```{r}
 #| label: fig-sdt-example
 #| fig-cap: "Illustration of subjective evidence distributions postulated by Signal Detection Theory. Each stimulus presentation elicits a degree of evidence, which is assumed to be normally distributed as a sum of many unknown sources of noise in the information processing flow from stimulus to consciousness. On noise trials (left; e.g. new items in a memory experiment), the evidence distribution is centered on zero. On signal trials (right; e.g. old items) the distribution has some positive mean if the participant can---on average---distinguish the signal from noise. The vertical line illustrates the decision criterion *c* which the evidence must exceed for a participant to decide that the trial contained a signal. The distance between the two distributions' means indicates discriminability *d'*."
-#| fig-width: 6
-#| fig-asp: 0.4
+#| fig-asp: 0.6
+#| cache: false
 
 # Example data (pid=7)
 maxl <- dnorm(0) # Highest likelihood
-zhr <- 0.866
-zfr <- -0.100
+zhr <- 0.86
+zfr <- -0.10
 crit <- -(zhr + zfr) / 2
 dprime <- zhr - zfr
 cl <- dnorm(dprime / 2) # Likelihood at intersection
@@ -180,13 +180,13 @@ ry <- .01 # Response type annotation y-coordinate
 
 pa <- ggplot() +
   coord_cartesian(
-    ylim = c(0, maxl)
+    ylim = c(0, maxl),
+    xlim = c(-3, 3 + dprime)
   ) +
   scale_x_continuous(
     "Evidence",
-    breaks = c(-3, -2, -1, crit, 0, 1, 2, 3, 4),
-    labels = c("-3", "-2", "-1", "c", "0", "1", "2", "3", "4"),
-    expand = expansion(0.01)
+    breaks = c(-3, -2, -1, crit, 0, 1, 2, 3),
+    labels = c("-3", "-2", "-1", "c", "0", "1", "2", "3")
   ) +
   scale_y_continuous(
     "Density",
@@ -195,7 +195,8 @@ pa <- ggplot() +
   # Noise distribution
   scale_fill_brewer(
     "Noise trials",
-    palette = "Dark2"
+    palette = "Dark2",
+    guide = guide_legend(order = 1)
   ) +
   stat_slab(
     aes(
@@ -204,7 +205,7 @@ pa <- ggplot() +
         ifelse(x > crit, "False alarm", "Correct rejection")
       )
     ),
-    p_limits = c(.0001, .9999),
+    p_limits = c(.001, .999),
     alpha = 0.33,
     linewidth = 0,
     scale = 1,
@@ -214,7 +215,8 @@ pa <- ggplot() +
   scale_fill_brewer(
     "Signal trials",
     palette = "Set1",
-    direction = -1
+    direction = -1,
+    guide = guide_legend(order = 2)
   ) +
   # Signal distribution
   stat_slab(
@@ -279,8 +281,8 @@ pa <- ggplot() +
     xend = crit - 1.6,
     y = ry,
     yend = ry,
-    linewidth = 0.4,
-    arrow = arrow(length = unit(4, "pt"), type = "closed", ends = "last")
+    linewidth = 0.25,
+    arrow = arrow(length = unit(4, "pt"), type = "closed")
   ) +
   annotate(
     "text",
@@ -292,7 +294,12 @@ pa <- ggplot() +
   theme(
     axis.ticks.y = element_blank(),
     axis.text.y = element_blank(),
-    legend.position = "right"
+    legend.position = "bottom",
+    legend.direction = "vertical",
+    legend.title.position = "top",
+    legend.key.size = unit(plot_font_size, "pt"),
+    legend.margin = margin(0),
+    legend.spacing.x = unit(2 * plot_font_size, "pt")
   )
 pa
 ```
@@ -432,7 +439,7 @@ sdt <- sdt |>
 
 ```{r}
 #| label: tbl-sdt1
-#| tbl-cap: "Aggregated task behavior of each participant."
+#| tbl-cap: "Four subjects' aggregated response classifications."
 
 head(sdt, 4) |>
   tt() |>
@@ -494,7 +501,7 @@ The `sdt` data frame (@tbl-sdt) now has every participant's *d'* and *c*, and th
 #| label: fig-sdt1
 #| echo: false
 #| fig-cap: "**Left.** The signal detection model for three participants. The two curves are the noise (dashed) and signal distributions (solid); the vertical line represents the response criterion *c*. *d'* is the distance between the two distributions' means. Of these three participants, 29 has the lowest *c* and therefore the most liberal response bias. Participant 19 has the smallest *d'* and therefore the worst ability to discriminate between new and old items. **Right.** Scatterplot of all participants' criteria and d', with the three participants shown in the left panel highlighted in bold font."
-#| fig-asp: 0.6
+#| fig-asp: 0.7
 
 pids <- c(19, 20, 29)
 pa <- sdt |>
@@ -505,7 +512,8 @@ pa <- sdt |>
     expand = expansion(0.01)
   ) +
   scale_x_continuous(
-    "Evidence"
+    "Evidence",
+    breaks = c(-3, 0, 3, 6)
   ) +
   stat_slab(
     data = tibble(m = 0, s = 1),
@@ -527,7 +535,7 @@ pa <- sdt |>
     linewidth = .33,
     fill = NA
   ) +
-  facet_wrap("pid", ncol = 1) +
+  facet_wrap("pid", ncol = 1, axes = "all") +
   theme(
     axis.ticks.y = element_blank(),
     axis.text.y = element_blank()
@@ -539,8 +547,7 @@ pb <- sdt |>
     aes(
       label = pid,
       fontface = ifelse(pid %in% pids, "bold", "plain")
-    ),
-    size = 3
+    )
   ) +
   scale_x_continuous(
     "Criterion (c)",
@@ -689,7 +696,7 @@ We now return to the two shortcomings of manually calculating SDT parameters all
 ```{r}
 #| label: fig-glm
 #| fig-cap: "SDT parameters as estimated with a Generalized Linear Model. **Left.** The (approximate) joint posterior density of subject 1's SDT parameters. Lighter hues indicate higher posterior density and therefore parameter values in which we are more confident. The red dot indicates the manually calculated point estimate of *c* and *d'*. **Right.** Posterior means and 95%CIs of all participants' parameters (empty circles and intervals) along with manually calculated point estimates (filled circles). The two are in perfect agreement."
-#| fig-width: 4
+#| fig-asp: 0.65
 
 pid1color <- "red"
 s_f_g <- function(...) {
@@ -761,15 +768,15 @@ pb <- fit_glm_all_pars |>
     values = c("grey30", pid1color)
   ) +
   scale_size_manual(
-    values = c(1, 2)
+    values = c(.5, 1.25)
   ) +
   geom_pointrange(
     aes(xmin = q2.5, xmax = q97.5),
     shape = 21,
-    fatten = 2,
+    fatten = 1.5,
     linewidth = .25,
     fill = "white",
-    stroke = .5
+    stroke = .3
   ) +
   geom_point(
     aes(x = value, color = pid == 1, size = pid == 1),
@@ -912,26 +919,13 @@ The Regression Coefficients in the output (@lst-glmm-summary) are -*c* (`Interce
 ::: {.place arguments='top, scope: "parent", float: true'}
 
 ```{r}
-# A helper function for concise output
-# Omit MCMC info in brmsfit.summary
-.summary <- function(x) {
-  out <- summary(x)
-  out$random$pid <- out$random$pid[, 1:4]
-  out$fixed <- out$fixed[, 1:4]
-  out$spec_pars <- out$spec_pars[, 1:4]
-  out
-}
-```
-
-```{r}
 #| label: glmm-summary
 #| lst-label: lst-glmm-summary
 #| lst-cap: "Summary of model `fit_glmm`"
 #| echo: true
 #| code-fold: show
 
-# .summary() omits information not needed here
-.summary(fit_glmm)
+summary(fit_glmm)
 ```
 
 :::
@@ -940,11 +934,13 @@ These estimates tell us that the average person in the population from which our
 
 However, the GLMM also returns estimates of the parameters' (co)variation in the population. Notice that we also calculated the sample standard deviations, but we have no estimates of uncertainty in those point estimates (@tbl-sdt-agg). The GLMM, on the other hand, provides full posterior distributions for these parameters. The heterogeneity parameters are reported in the Multilevel Hyperparameters section, above. We find that the criteria are positively correlated with *d'*s. The two standard deviations are visualized in the middle panel of @fig-glmm.
 
+::: {.place arguments='top, scope: "parent", float: true'}
+
 ```{r}
 #| label: fig-glmm
 #| fig-cap: "**Left.** The (approximate) joint posterior density of the average *d'* and criterion. Lighter values indicate higher posterior probability. **Middle.** The (approximate) joint posterior density of the standard deviations of *d'* and criterion in the population. In both panels, the red dot indicates sample statistics. **Right.** Subject-specific *d'*s and criteria as given by the independent models (arrow origins), and as estimated by the hierarchical model (arrow tips). The hierarchical model shrinks the estimated parameters toward the population means. This shrinkage is greater for more extreme parameter values: Each subject-specific parameter is a compromise between that subject's data, and other subjects in the sample."
-#| fig-width: 4.2
-#| fig-asp: 0.4
+#| fig-width: !expr fig_full
+#| fig-asp: 0.34
 
 pa <- as_draws_df(fit_glmm, variable = "b_", regex = TRUE) |>
   mutate(b_Intercept = -b_Intercept) |>
@@ -1028,6 +1024,8 @@ pc <- left_join(intercepts, slopes, by = "pid") |>
   plot_layout(guides = "collect")) &
   theme(legend.position = "none")
 ```
+
+:::
 
 It is evident in @fig-glmm that the sample means approximately match the posterior mean population means, but less so for the standard deviations, whose sample statistics are not at the peak of the standard deviations' posterior distribution. By ignoring the uncertainty in the subject-specific parameters, the 'manual calculation' method has over-estimated the heterogeneity of *d'* and *c* in the population, in comparison to the GLMM which takes the subject-specific parameters' uncertainty into account.
 
@@ -1123,9 +1121,8 @@ The five intercepts are the five thresholds, and `stimulus1` is *d'*. We can now
 
 ```{r}
 #| label: fig-glm-rating
-#| fig-cap: "Signal detection model of participant 1's rating data, visualized from the parameters' posterior means. The two distributions are the noise distribution (dashed) and the signal distribution (solid). Vertical lines are the estimated thresholds. d' is the distance between the peaks of the two distributions."
-#| fig-width: 3
-#| fig-asp: 0.6
+#| fig-cap: "Signal detection model of participant 1's rating data, visualized from the parameters' posterior means. The two distributions are the noise distribution (dashed) and the signal distribution (solid). Vertical lines indicate the estimated thresholds."
+#| fig-asp: 0.5
 
 ggplot() +
   scale_y_continuous(
@@ -1140,7 +1137,7 @@ ggplot() +
     aes(
       xdist = dist_normal(mu = m, sd = s),
     ),
-    p_limits = c(.0001, .9999),
+    p_limits = c(.001, .999),
     color = "black",
     linewidth = .33,
     linetype = "dashed",
@@ -1211,7 +1208,7 @@ The model summary is printed in @lst-glmm-evsdt-summary.
 #| echo: true
 #| code-fold: show
 
-.summary(fit_evsdt)
+summary(fit_evsdt)
 ```
 
 :::
@@ -1223,8 +1220,7 @@ The answer, in brief, is that it is difficult to estimate subject-specific thres
 ```{r}
 #| label: fig-glmm-rating1
 #| fig-cap: "Implied SDT model from multilevel regression model with by-subject random intercepts and slopes. Density curves indicate latent evidence distributions (dashed line: noise trials; solid line: signal trials). Vertical lines indicate thresholds."
-#| fig-width: 4
-#| fig-asp: 0.77
+#| fig-asp: 0.7
 
 coefs_evsdt <- bind_rows(
   coef(fit_evsdt)$pid |>
@@ -1277,7 +1273,7 @@ pa <- coefs_evsdt |>
     fill = NA
   ) +
   labs(x = "Evidence", y = "Density") +
-  facet_wrap("pid", ncol = 2) +
+  facet_wrap("pid", ncol = 2, axes = "all_x") +
   theme(
     axis.ticks.y = element_blank(),
     axis.text.y = element_blank()
@@ -1306,47 +1302,38 @@ fit_evsdt_thresholds <- brm(
     cmc = FALSE
   ),
   family = cumulative(link = "probit"),
-  data = filter(dat2),
+  data = dat2,
   control = list(adapt_delta = .99),
   file = "cache/brm-glmm-evsdt-thresholds"
 )
 ```
 
-This "fixed thresholds" model is conceptually very similar to the "random intercepts" model above, but instead of estimating one deviation per subject, we have estimated all five thresholds for all participants. To make this clear, I show the model's summary below. Contrast this to summary above, which reported random intercepts (their SD as `sd(Intercept)`) and slopes (`sd(stimulusOld)`), this only includes random slopes and instead fixed ("population level") thresholds for participants, reported as `Intercept[subject, threshold]`, below:
+This "fixed thresholds" model is conceptually very similar to the "random intercepts" model above, but instead of estimating one deviation per subject, we have estimated all five thresholds for all participants. To make this clear, I show the model's summary below. Contrast this to summary above, which reported random intercepts (their SD as `sd(Intercept)`) and slopes (`sd(stimulusOld)`), this only includes random slopes and instead fixed ("population level") thresholds for participants, reported as `Intercept[subject, threshold]` in @lst-glmm-evsdt-thresholds-summary.
 
 ::: {.place arguments='top, scope: "parent", float: true'}
-
-```{r}
-#| include: false
-# Prevent printing too much information
-max_print <- getOption("max.print")
-options(max.print = 35)
-```
 
 ```{r}
 #| label: glmm-evsdt-thresholds-summary
 #| lst-label: lst-glmm-evsdt-thresholds-summary
 #| lst-cap: "Summary of model `fit_evsdt_thresholds`."
-#| echo: true
+#| echo: !expr -1
 #| code-fold: show
 
-.summary(fit_evsdt_thresholds)
-```
-
-```{r}
-#| include: false
-options(max.print = max_print)
+options(max.print = 20)
+summary(fit_evsdt_thresholds)
 ```
 
 :::
 
 To help clarify the difference between these two models, I show the implied latent distributions and thresholds from the "fixed thresholds" model in @fig-glmm-thresholds1 (along with @fig-glmm-rating1). As is shown, the "fixed thresholds" model (bottom) allows for flexible thresholds for each participant, whereas the "random intercepts" model (top) only allows the average location of the thresholds to vary between participants. Also notable is the extremely low first threshold for participant 19: This participant had zero "1 (sure new)" responses (either for new or old items). Therefore the threshold location, when they are treated as fixed, not random, is completely decided by the prior distribution. By default, brms has used a $t^+(3, 0, 2.5)$ prior.
 
+::: {.place arguments='top, scope: "parent", float: true'}
+
 ```{r}
 #| label: fig-glmm-thresholds1
 #| fig-cap: '**Top.** As @fig-glmm-rating1. **Bottom.** Implied SDT models for three participants, and population, from multilevel model with by-subject random slopes and fixed intercepts.'
-#| fig-width: 5
-#| fig-asp: 0.5
+#| fig-width: !expr fig_full
+#| fig-asp: 0.36
 
 tmp <- spread_draws(
   fit_evsdt_thresholds,
@@ -1373,7 +1360,7 @@ pb <- tmp |>
   stat_slab(
     data = tibble(m = 0, s = 1),
     aes(xdist = dist_normal(mu = m, sd = s)),
-    p_limits = c(.0001, .9999),
+    p_limits = c(.001, .999),
     color = "black",
     linewidth = .33,
     linetype = "dashed",
@@ -1400,16 +1387,17 @@ pb <- tmp |>
     axis.ticks.y = element_blank(),
     axis.text.y = element_blank()
   )
-((pa + facet_wrap("pid", nrow = 1)) / pb) +
-  plot_layout(axes = "collect")
+(pa + facet_wrap("pid", nrow = 1)) / pb
 ```
+
+:::
 
 Given these two different models for essentially the same analytic problem, it is then critical to compare their key parameters. In @fig-glmm-thresholds2, I show *d'*s from both models for every participant. As shown, while the participant-specific parameters differ between models, the differences are small and their rank-orderings are very similar. Moreover, the population-level *d'* is nearly identical between models.
 
 ```{r}
 #| label: fig-glmm-thresholds2
 #| fig-cap: "Comparison of d' parameters from multilevel rating model with random subject-specific intercepts (blue) and fixed subject-specific thresholds (red). **Left.** Posterior means and 95%CIs of d' from both models; estimates are comparable and rank orders are reasonably similar. **Right.** Scatterplot of subject-specific d' from the two models shows they are strongly correlated (r = [.80, .93]). Filled point and intervals indicate the population-level d' and its 95%CI."
-#| fig-asp: 0.5
+#| fig-asp: 0.55
 
 coef_evsdt <- spread_draws(fit_evsdt, r_pid[pid, variable], b_stimulusOld) |>
   filter(variable == "stimulusOld") |>
@@ -1460,7 +1448,8 @@ pa <- coef_evsdt_both |>
     legend.position = "none",
     legend.direction = "horizontal",
     legend.title = element_blank(),
-    axis.text.y = element_blank()
+    axis.text.y = element_blank(),
+    axis.ticks.y = element_blank()
   )
 coef_evsdt_both_wide <- coef_evsdt_both |>
   select(Model, pid, r_pid) |>
@@ -1490,18 +1479,17 @@ pb <- coef_evsdt_both_wide |>
     aspect.ratio = 1
   )
 (pa | pb)
-# cor.test(
-#   coef_evsdt_both_wide$`Random intercept`,
-#   coef_evsdt_both_wide$`Fixed thresholds`
-# )
 ```
 
 Finally, to conclude this diversion to the two different ways in which the SDT models for rating data can be estimated with regression for multiple subjects, @fig-evsdt-epred shows the predicted proportions in each response category for three subjects, along with the values calculated from data. As shown, the model predictions are notably different for participant 19, who had no responses in the lowest category. The fixed thresholds model predicts this (lack of) data perfectly, whereas the random intercepts model overestimates the proportions. For participants with more well-behaved responses, the predictions are very similar.
 
+::: {.place arguments='top, scope: "parent", float: true'}
+
 ```{r}
 #| label: fig-evsdt-epred
 #| fig-cap: "Model-predicted response proportions from multilevel rating model with random subject-specific intercepts (blue) and fixed subject-specific thresholds (red), along with data (gray bars)."
-#| fig-width: 5
+#| fig-width: !expr fig_full
+#| fig-asp: 0.4
 
 tmp1 <- dat2 |>
   filter(pid %in% pids) |>
@@ -1568,11 +1556,13 @@ bind_rows(
     fatten = 3,
     position = position_dodge(width = 0.50)
   ) +
-  facet_grid(stimulus ~ pid) +
+  facet_grid(stimulus ~ pid, axes = "all_x") +
   theme(
     legend.position = "none"
   )
 ```
+
+:::
 
 Moreover, @fig-evsdt-epred reveals a critical difference between the models. The random-intercepts model is able to make predictions at the population level (which fit reasonably well), while the fixed thresholds does not. This is because the latter model does not estimate population-level thresholds, but instead its estimates are limited to the subjects in the current sample.
 
@@ -1646,7 +1636,11 @@ We print the model's summary below. Before inspecting it in detail, refer to the
 #| echo: true
 #| code-fold: show
 
-as_draws_df(fit_uvsdt1, variable = "b_", regex = TRUE) |>
+as_draws_df(
+  fit_uvsdt1,
+  variable = "b_",
+  regex = TRUE
+) |>
   mutate(sd_old = exp(-b_disc_stimulusOld)) |>
   summarise_draws(
     mean,
@@ -1661,8 +1655,7 @@ From above, we find an estimated signal distribution standard deviation of appro
 ```{r}
 #| label: fig-uvsdt1
 #| fig-cap: "The unequal variance Gaussian signal detection model, visualized from the parameters' posterior means. The two distributions are the noise distribution (dashed) and the signal distribution (solid). Vertical lines are the thresholds, and d' is indicated by the scaled distance between the peaks of the two distributions."
-#| fig-width: 3
-#| fig-asp: 0.6
+#| fig-asp: 0.5
 
 ggplot() +
   scale_y_continuous(
@@ -1753,7 +1746,7 @@ We then display numerical summaries of the model's parameters in @lst-summary-uv
 #| echo: true
 #| code-fold: show
 
-.summary(fit_uvsdt)
+summary(fit_uvsdt)
 ```
 
 :::
@@ -1814,7 +1807,7 @@ I show results of this model in @lst-mix1-summary. First, although the summary r
 #| echo: true
 #| code-fold: show
 
-.summary(fit_mix1)
+summary(fit_mix1)
 ```
 
 :::
@@ -1862,55 +1855,12 @@ I print the summary of this model's results in @lst-mix-summary. In addition to 
 #| echo: true
 #| code-fold: show
 
-.summary(fit_mix)
+summary(fit_mix)
 ```
 
 :::
 
-Therefore, we transform the population-level and individual-specific mixture proportions from the logit space to proportions, and then display the estimates in @fig-mix-thetas.
 
-```{r}
-#| label: fig-mix-thetas
-#| fig-cap: Mixing proportions for each participant (empty) and the population (filled).
-
-tmp1 <- spread_draws(fit_mix, b_theta2_Intercept) |>
-  mutate(
-    theta2 = plogis(b_theta2_Intercept)
-  ) |>
-  mean_qi(theta2) |>
-  mutate(pid = "Population")
-
-tmp2 <- spread_draws(
-  fit_mix,
-  b_theta2_Intercept,
-  r_pid__theta2[pid, variable]
-) |>
-  mutate(
-    theta2 = plogis(b_theta2_Intercept + r_pid__theta2)
-  ) |>
-  mean_qi(theta2) |>
-  mutate(pid = as.character(pid))
-
-bind_rows(tmp1, tmp2) |>
-  mutate(pid = fct_reorder(pid, theta2)) |>
-  ggplot(aes(theta2, pid)) +
-  scale_y_discrete(
-    "Participant",
-    labels = ~ str_replace_all(.x, "[0-9]+", "")
-  ) +
-  scale_x_continuous(
-    "theta2",
-    sec.axis = sec_axis(~ 1 - ., "theta1")
-  ) +
-  scale_fill_manual(values = c("white", "black")) +
-  geom_pointrange(
-    aes(xmin = .lower, xmax = .upper, fill = pid == "Population"),
-    linewidth = 0.25,
-    fatten = 3,
-    shape = 21
-  ) +
-  theme(legend.position = "none")
-```
 
 # Conclusion
 
@@ -1924,7 +1874,7 @@ My aim with this tutorial was to provide an introduction to how the GLMM can be 
 
 ## Data and code availability
 
-The code and data underlying this work are available in our [online supplement](TODO).
+The code and data underlying this work are available in the online supplement at <https://mvuorre.github.io/sdt-regression> (archived at <https://doi.org/10.5281/zenodo.23366517>).
 
 ## Author contributions
 
@@ -2007,13 +1957,13 @@ brm(response ~ stimulus * group * condition + (stimulus * condition | pid), ...)
 
 The Receiving Operator Characteristic (ROC) curve displays hits as a function of false alarms, for possibly multiple criteria, and is a useful description of detection data in its own right. As such, it is useful to be able to generate ROC curves implied by the model. Here, we illustrate how to obtain ROC curves from fitted models with uncertainty estimates and overlay them on raw data.
 
-First, I show code for calculating (z-scored) hit and false alarm rates both from data, and as predicted from the multilevel equal variances cumulative model (@lst-roc-data).
+First, I show code for calculating (z-scored) hit and false alarm rates both from data and model predictions.
 
 ```{r}
 #| label: roc-data
 #| lst-label: lst-roc-data
 #| lst-cap: Calculating (z-scored) hit and false alarm rates from data and model predictions, at the population level and that of individual subjects.
-#| echo: true
+#| echo: !expr is_html
 #| code-fold: show
 
 # Population level rates
@@ -2082,8 +2032,8 @@ Having calculated the hit and false alarm rates in both their natural and probit
 ```{r}
 #| label: fig-roc-data
 #| fig-cap: "Receiver operating characteristic plots in the proportion (left) and z-score scales (right) for three participants and the population. Black symbols and lines are coordinates calculated from data, red symbols are model-predicted rates."
-#| fig-width: 7
-#| fig-asp: 0.6
+#| fig-width: !expr fig_full
+#| fig-asp: 0.52
 
 set.seed(12)
 pids <- c(sample(unique(roc_dat$pid), 3), "Population")
@@ -2101,8 +2051,7 @@ pa <- roc_dat |>
     color = "white"
   ) +
   geom_text(
-    aes(label = response),
-    size = 3
+    aes(label = response)
   ) +
   geom_text(
     data = roc_dat |>
@@ -2112,13 +2061,13 @@ pa <- roc_dat |>
         pid %in% pids
       ),
     aes(label = response),
-    size = 3,
     color = "red"
   ) +
   facet_wrap("pid", nrow = 2) +
   theme(
     legend.position = "none",
-    aspect.ratio = 1
+    aspect.ratio = 1,
+    panel.spacing = unit(plot_font_size, "pt")
   )
 pb <- pa +
   aes(zfr, zhr) +
@@ -2144,7 +2093,7 @@ Next, we draw a more complete picture by using the model to predict (z-scored) h
 #| label: roc-model-evsdt
 #| lst-label: lst-roc-model-evsdt
 #| lst-cap: Calculating predicted ROC curves from the multilevel EVSDT model.
-#| echo: true
+#| echo: !expr is_html
 #| code-fold: show
 
 grid <- tibble(
@@ -2190,7 +2139,7 @@ roc_evsdt <- bind_rows(
 #| label: roc-model-uvsdt
 #| lst-label: lst-roc-model-uvsdt
 #| lst-cap: Calculating predicted ROC curves from the multilevel UVSDT model.
-#| echo: true
+#| echo: !expr is_html
 #| code-fold: show
 
 roc_uvsdt <- bind_rows(
@@ -2234,7 +2183,7 @@ roc_uvsdt <- bind_rows(
 #| label: roc-model-mix
 #| lst-label: lst-roc-model-mix
 #| lst-cap: Calculating predicted ROC curves from the multilevel mixture model.
-#| echo: true
+#| echo: !expr is_html
 #| code-fold: show
 
 roc_mix <- bind_rows(
@@ -2281,8 +2230,8 @@ We then visualize these ROCs together in @fig-roc-model.
 ```{r}
 #| label: fig-roc-model
 #| fig-cap: "Receiver operating characteristic curves from multilvel EVSDT, UVSDT, and mixture models."
-#| fig-width: 8
-#| fig-asp: 1.2
+#| fig-width: !expr fig_full
+#| fig-asp: 0.62
 
 # All ROCs
 tmp <- bind_rows(
@@ -2319,11 +2268,12 @@ pa <- roc_dat |>
     linewidth = .25,
     alpha = .25
   ) +
-  facet_grid(Model ~ pid) +
+  facet_grid(pid ~ Model) +
   labs(x = "FR", y = "HR") +
   theme(
     legend.position = "none",
-    aspect.ratio = 1
+    aspect.ratio = 1,
+    panel.spacing = unit(plot_font_size, "pt")
   )
 
 pb <- pa +
@@ -2344,10 +2294,10 @@ pa <- pa +
     labels = c("0", "0.5", "1")
   )
 
-pa / pb
+pa | pb
 ```
 
-## Tips for estimating models with brm() {.appendix}
+# Tips for estimating models with brm() {.appendix}
 
 Above, we made use of the `file` argument in `brm()` to save estimated models to a file. Throughout, I have also used other options to speed up sampling, specified in a special `.Renviron` file:
 
