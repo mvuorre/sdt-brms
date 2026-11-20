@@ -13,9 +13,7 @@ affiliations:
     name: Tilburg University
     department: Department of Social Psychology
 abstract: |
-  Signal Detection Theory is a widely used framework for understanding decisions by distinguishing between response bias and true discriminability in various psychological domains. Manual calculation approaches to estimating SDT models' parameters, while commonly used, can be cumbersome and limited. In this tutorial I connect SDT to regression models that researchers are already familiar with in order to bring the flexibility of modern regression techniques to modeling of SDT data. I begin with a glance at SDT's fundamentals, and then show how to manually calculate basic SDT parameters. In the bulk of the tutorial, I show step-by-step implementations of various SDT models using the brms R package. I progress from analyses of binary Yes/No tasks to rating task models with multilevel structures, unequal variances, and mixtures. Throughout, I highlight benefits of the regression-based approach, such as dealing with missing data, multilevel structures, and quantifying uncertainty. By framing SDT models as regressions, researchers gain access to a powerful set of flexible tools while maintaining the conceptual clarity that makes SDT valuable. A regression-based approach not only simplifies SDT analyses but also extends SDT's utility through flexible parameter estimation with uncertainty measures and the ability to incorporate predictors at multiple levels of analysis.
-date: 2017-10-09
-date-modified: 2026-10-14
+  Signal Detection Theory (SDT) is a widely used framework for studying perceptual and cognitive processes. To apply SDT, researchers typically calculate SDT models' parameters with well-known formulas. However, manual calculation methods can be cumbersome and limited as they do not, for example, allow estimating parameters with uncertainty. In this tutorial I connect SDT to regression models that researchers are already familiar with in order to bring the flexibility of modern regression estimation techniques to modeling of SDT data. I begin with a glance at SDT's fundamentals, and then show how to manually calculate basic SDT parameters. In the bulk of the tutorial, I show step-by-step implementations of estimating various SDT models using the brms R package. I progress from analyses of binary Yes/No tasks to rating task models with multilevel structures, and briefly discuss more advanced models such as ones with unequal variances and mixtures. Throughout, I highlight benefits of the regression-based approach, such as dealing with missing data, multilevel structures, and quantifying uncertainty. By framing SDT models as regression models, researchers gain access to a powerful set of flexible tools while maintaining the conceptual clarity that makes SDT valuable. A regression-based approach not only simplifies SDT analyses but also extends SDT's utility through flexible parameter estimation with uncertainty measures and the ability to incorporate predictors at multiple levels of analysis.
 bibliography: bibliography.bib
 keywords: [
   r, 
@@ -25,7 +23,7 @@ keywords: [
   tutorial
 ]
 authornote: |
-  This work is available under a CC-BY license at <https://osf.io/preprints/psyarxiv/vtfc3>. The code and data underlying this work are available in our online supplement at TODO and <https://mvuorre.github.io/sdt-regression>.
+  This manuscript is available under a CC-BY license at <https://doi.org/10.31234/osf.io/vtfc3_v1>. The code and data underlying this work are available in an online supplement at <https://mvuorre.github.io/sdt-regression> (archived at <https://doi.org/10.5281/zenodo.23366517>).
 format:
   preprint-typst:
     theme: jou
@@ -35,11 +33,11 @@ format:
     wordcount: true
     citeproc: true
     include-before-body:
-      - text: "#set table(inset: 4pt, stroke: none)"
       - text: "#show <refs>: set par(hanging-indent: 1.4em)"
   html:
     toc: true
-    date: last-modified
+    date: 2017-10-09
+    date-modified: last-modified
     mainfont: Fira Sans
     code-fold: true
     other-links:
@@ -143,13 +141,17 @@ options(
   tinytable_format_num_fmt = "decimal",
   tinytable_format_num_zero = TRUE
 )
+# If stanli is requested but it's not installed, install it
+if (getOption("brms.backend") == "stanli" && !stanli::stanli_available()) {
+  stanli::stanli_install(quiet = TRUE)
+}
 ```
 
 :::
 
 # Signal Detection Theory
 
-Signal Detection Theory (SDT) is a framework for studying, understanding, and modeling a wide range of psychological phenomena [@greenSignalDetectionTheory1966]. Its origins are in the psychophysical study of perception, but it has since been used to understand memory, decision making, and other domains. So what is SDT?
+Signal Detection Theory (SDT) is a framework for studying, understanding, and modeling a wide range of psychological phenomena [@greenSignalDetectionTheory1966]. Its origins are in the psychophysical study of perception, but is now widely used to study memory, decision making, and other psychological processes. So what is SDT?
 
 >*"Detection theory entered psychology as a way to explain detection experiments, in which weak visual or auditory signals must be distinguished from a 'noisy' background."* [@macmillan_detection_2005, p.xiii]
 
@@ -159,6 +161,7 @@ A straightforward analysis of data from this experiment focuses on accuracy: Wha
 
 In this hypothetical experiment, participants might respond "old" for (at least) two reasons: A tendency to respond "old", and an underlying ability to discriminate previously seen items from new items. The conceptual basis of SDT (keeping with a memory task example) is that each stimulus elicits some experience of "familiarity" (commonly termed signal strength or *evidence*). Because of noise in the environment and perceptual, cognitive, and other information processors involved, even for a fixed stimulus the resulting evidence is not constant but instead varies from trial to trial.
 
+The participants then decide, based on whether current evidence exceeds their criterion, whether they've seen the stimulus previously ("old") or not ("new"). Some individuals might have a liberal bias and report "old" on trials with even modest degrees of evidence. Others might be conservative and require a greater degree of evidence before deciding they've seen the stimulus before. The decision process posited by SDT, based on subjective evidence and thresholds, is visualized in @fig-sdt-example.
 
 ```{r}
 #| label: fig-sdt-example
@@ -293,8 +296,6 @@ pa <- ggplot() +
   )
 pa
 ```
-
-The participants then decide, based on whether current evidence exceeds their criterion, whether they've seen the stimulus previously ("old") or not ("new"). Some individuals might have a liberal bias and report "old" on trials with even modest degrees of evidence. Others might be conservative and require a greater degree of evidence before deciding they've seen the stimulus before. The decision process posited by SDT, based on subjective evidence and thresholds, is visualized in @fig-sdt-example.
 
 Since the introduction of SDT in studies on perception, and its later widespread adoption in e.g. memory research, the conceptual framework and analytic machinery has been applied in a broad range of areas. For example, in one study, we showed participants photographs of individuals who were injected with a bacterial endotoxin or not, and participants' task was to detect whether the individual was ill or not [@leeuwenSmokedetectorPrinciplePathogen2024]. In another, participants viewed videos of individuals that were either lying or not, and their task was to determine whether the individual was lying or not [@zloteanuTutorialDeceptionDetection2024]. The key to SDT's success in such a wide variety of domains lies in its applicability even in the absence of information about the kinds of cues that inform people's decisions:
 
@@ -1735,7 +1736,7 @@ fit_uvsdt <- brm(
     ),
   family = cumulative(link = "probit"),
   data = dat2,
-  control = list(adapt_delta = .9),
+  control = list(adapt_delta = .95),
   init = 0,
   file = "cache/brm-glmm-uvsdt"
 )
@@ -1797,7 +1798,7 @@ fit_mix1 <- brm(
     )
   ),
   data = filter(dat2, pid == 1),
-  control = list(adapt_delta = 0.9),
+  control = list(adapt_delta = 0.95),
   file = "cache/fit-mix1"
 )
 ```
@@ -1951,9 +1952,7 @@ The author(s) declare no competing interests.
 #show: appendix.with()
 ```
 
-# Appendices {.appendix}
-
-## Additional SDT metrics {.appendix}
+# Additional SDT metrics {.appendix}
 
 Above, we discussed the common SDT metrics *c* and *d'* that index a respondent's bias and sensitivity, respectively. Here, we discuss some additional metrics that are commonly used in the SDT literature. The hit and false alarm rates, and their corresponding z-scores, are used in the manual calculation of these metrics, but can be useful in their own right. From the modeling perspective, these rates are outcomes, and we can therefore use methods to predict them from the model. In @lst-calc-rates, we use functions from the tidybayes package [@tidybayes2024]. I show the results of these calculations in @tbl-predicted-rates.
 
@@ -1988,7 +1987,7 @@ bind_rows(
   tt()
 ```
 
-## Including predictors {.appendix}
+# Including predictors {.appendix}
 
 Do the EVSDT parameters differ between groups of people? How about between conditions, within people? To answer these questions, we would repeat the manual calculation of parameters as many times as needed, and then draw inference by "submitting" the subject-specific parameters to e.g. an ANOVA model. The GLMM approach affords a more straightforward solution to including predictors: We simply add parameters to the regression model.
 
@@ -2004,7 +2003,7 @@ This model would have two additional parameters: `group` would describe the diff
 brm(response ~ stimulus * group * condition + (stimulus * condition | pid), ...)
 ```
 
-## Receiver operating characteristic {.appendix}
+# Examining ROCs {.appendix}
 
 The Receiving Operator Characteristic (ROC) curve displays hits as a function of false alarms, for possibly multiple criteria, and is a useful description of detection data in its own right. As such, it is useful to be able to generate ROC curves implied by the model. Here, we illustrate how to obtain ROC curves from fitted models with uncertainty estimates and overlay them on raw data.
 
@@ -2355,11 +2354,11 @@ Above, we made use of the `file` argument in `brm()` to save estimated models to
 ```bash
 # Contents of .Renviron
 MAX_CORES=8
-BRMS_BACKEND="cmdstanr"
+BRMS_BACKEND="stanli"
 BRMS_THREADS=2
 ```
 
-Then, on the top of my R code, I have specified
+In the above, I've specified three environment variables available in R. `MAX_CORES=8` indicates that computations can use up to 8 CPU cores. `BRMS_BACKEND="stanli"` indicates that I want `brms::brm()` to use the "stanli" Stan backend for sampling posterior draws. `BRMS_THREADS=2` will be used in `brms::brm()` to run each chain on two CPU threads. However, specifying the environment variables here only makes them available to R, but not make R use them. I specify the variables here, instead of in my R scripts, so that they are easier to find and modify by other users (or myself on another computer, for example.) To make use of these variables, I set them as R's global options, as below (which I put on the top of my R scripts and Quarto documents):
 
 ```r
 options(
@@ -2369,12 +2368,14 @@ options(
 )
 ```
 
-With these settings, every call to `brm()` uses the variables I have specified in `.Renviron` to speed up model estimation with values that work well on my local machine (that has eight CPU cores.) For more information, see `?brm` and `?Sys.getenv`.
+Above, the first line takes the value of the `BRMS_BACKEND` environment variable and assigns it to the `brms.backend` R option. The two subsequent lines are similar, but coerce the returned values into numbers. These options are then used automatically in functions that support them, such as `brms::brm()`. For more information, see `?brm` and `?Sys.getenv`. In sum, with these settings, every call to `brm()` uses the variables I have specified in `.Renviron` to speed up model estimation with values that work well on my local machine.
 
 ```{r}
 #| label: replicate-decarlo2003-plum
 #| eval: false
 #| include: false
+
+# For completeness, here is a reproduction of DeCarlo's PLUM results with brms
 
 d <- tribble(
   ~x , ~y , ~n  ,
