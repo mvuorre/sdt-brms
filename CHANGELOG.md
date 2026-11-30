@@ -6,6 +6,7 @@ Revisions based on review
 - Fix missing parentheses in @eq-mix
 - Clarified subject-specific parameters in @eq-glmm
 - Clarified directionality of correlation in first GLMM
+- Fix note about priors re subject-specific threshold models
 - Update README links
 
 ## 0.9.0

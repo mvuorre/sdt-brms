@@ -1348,7 +1348,7 @@ summary(fit_evsdt_thresholds)
 
 :::
 
-To help clarify the difference between these two models, I show the implied latent distributions and thresholds from the "fixed thresholds" model in @fig-glmm-thresholds1 (along with @fig-glmm-rating1). As is shown, the "fixed thresholds" model (bottom) allows for flexible thresholds for each participant, whereas the "random intercepts" model (top) only allows the average location of the thresholds to vary between participants. Also notable is the extremely low first threshold for participant 19: This participant had zero "1 (sure new)" responses (either for new or old items). Therefore the threshold location, when they are treated as fixed, not random, is completely decided by the prior distribution. By default, brms has used a $t^+(3, 0, 2.5)$ prior.
+To help clarify the difference between these two models, I show the implied latent distributions and thresholds from the "fixed thresholds" model in @fig-glmm-thresholds1 (along with @fig-glmm-rating1). As is shown, the "fixed thresholds" model (bottom) allows for flexible thresholds for each participant, whereas the "random intercepts" model (top) only allows the average location of the thresholds to vary between participants. Also notable is the extremely low first threshold for participant 19: This participant had zero "1 (sure new)" responses (either for new or old items). The data therefore tell us that this participant's first threshold is somewhere below the second, and "how far below" is determined by the prior distribution, which by default in brms is a Student-*t*(3, 0, 2.5) on each threshold.
 
 ::: {.place arguments='top, scope: "parent", float: true'}
 
