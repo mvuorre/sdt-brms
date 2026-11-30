@@ -4,6 +4,8 @@ Revisions based on review
 
 - Fix criterion placement and description in @fig-sdt-example and @fig-sdt1
 - Fix missing parentheses in @eq-mix
+- Clarified subject-specific parameters in @eq-glmm
+- Clarified directionality of correlation in first GLMM
 - Update README links
 
 ## 0.9.0

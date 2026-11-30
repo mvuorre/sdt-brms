@@ -884,9 +884,9 @@ p_{ij} &= \Phi((\gamma_{0j} + \beta_0) + (\gamma_{1j} + \beta_1)\text{s}_{ij}) \
 \end{aligned}
 $${#eq-glmm}
 
-The responses $r_{ij}$ are 0 if participant *j* responded "new" on trial *i* and 1 if they responded "old". The probability of an "old" response on row *i* for subject *j* is $p_{ij}$ (line 1 in @eq-glmm). We then write a linear model on the *p*'s *z*-scores ($\Phi$, line 2). The subject-specific intercepts (recall, $-\gamma_{0j} = c_j$) and slopes ($\gamma_{1j} = d'_j$) are now deviations from population-level parameters $\beta$, which can be interpreted as parameters "for the average person" [@bolger_intensive_2013].
+The responses $r_{ij}$ are 0 if participant *j* responded "new" on trial *i* and 1 if they responded "old". The probability of an "old" response on row *i* for subject *j* is $p_{ij}$ (line 1 in @eq-glmm). We then write a linear model on the *p*'s *z*-scores ($\Phi$, line 2). The subject-specific intercepts ($\gamma_{0j}$) and slopes ($\gamma_{1j}$) are deviations from population-level parameters $\beta_0$ and $\beta_1$, so that subject *j*'s criterion is $c_j = -(\beta_0 + \gamma_{0j})$ and their sensitivity is $d'_j = \beta_1 + \gamma_{1j}$. The population-level parameters can be interpreted as parameters "for the average person" [@bolger_intensive_2013].
 
-These subject-specific deviations are modeled as draws from a multivariate normal distribution, whose covariance matrix $\Sigma$ contains the (co)variances of the parameters in the population (line 3). The software we use instead estimates standard deviations and correlations, and so the covariance matrix is constructed on line 4. The standard deviations $\tau$ describe the between-person heterogeneities in the population. The correlation term $\rho$ describes the relationship between *d'* and *c*: Are people with a higher *d'* more likely to have a higher *c*? This model is therefore more informative than running multiple separate GLMs, because it allows examining parameters' heterogeneity in the population [e.g. @vuorreCommunicatingCausalEffect2024].
+These subject-specific deviations are modeled as draws from a multivariate normal distribution, whose covariance matrix $\Sigma$ contains the (co)variances of the parameters in the population (line 3). The software we use instead estimates standard deviations and correlations, and so the covariance matrix is constructed on line 4. The standard deviations $\tau$ describe the between-person heterogeneities in the population. The correlation term $\rho$ describes the relationship between the subject-specific intercepts and slopes, that is, between $-c$ and $d'$: A positive $\rho$ means that people with greater sensitivity tend to have lower (more liberal) criteria. This model is therefore more informative than running multiple separate GLMs, because it allows examining parameters' heterogeneity in the population [e.g. @vuorreCommunicatingCausalEffect2024].
 
 The brms syntax for this model is very similar to the one-subject model. We have five population-level parameters to estimate ($\beta, \tau, \rho$). The intercept and slope describe the means: In R and brms modeling syntax, an intercept is indicated with `1` (it is automatically included, so I omit it), and slope of a variable by including that variable's name in the data.
 
@@ -947,7 +947,15 @@ summary(fit_glmm)
 
 These estimates tell us that the average person in the population from which our sample was drawn has a somewhat liberal response bias and good ability to discriminate old from new items. To clarify the correspondence between the two estimation methods, we can compare these population-level parameters of this model to the sample summary statistics we calculated above. The posterior means map to the calculated means, and the posterior standard deviations match the calculated standard errors (@tbl-sdt-agg). I also visualize these estimates in @fig-glmm.
 
-However, the GLMM also returns estimates of the parameters' (co)variation in the population. Notice that we also calculated the sample standard deviations, but we have no estimates of uncertainty in those point estimates (@tbl-sdt-agg). The GLMM, on the other hand, provides full posterior distributions for these parameters. The heterogeneity parameters are reported in the Multilevel Hyperparameters section, above. We find that the criteria are positively correlated with *d'*s. The two standard deviations are visualized in the middle panel of @fig-glmm.
+```{r}
+rho <- posterior_summary(
+  fit_glmm,
+  variable = "cor_pid__Intercept__stimulus1"
+) |>
+  number()
+```
+
+However, the GLMM also returns estimates of the parameters' (co)variation in the population. Notice that we also calculated the sample standard deviations, but we have no estimates of uncertainty in those point estimates (@tbl-sdt-agg). The GLMM, on the other hand, provides full posterior distributions for these parameters. The heterogeneity parameters are reported in the Multilevel Hyperparameters section, above. The estimated correlation between $-c$ and *d'* is positive (`r rho[1]`, 95%CI [`r rho[3]`, `r rho[4]`]), suggesting that participants with better discriminability tend to be more liberal, but the estimate is uncertain and compatible with no correlation in the population. The two standard deviations are visualized in the middle panel of @fig-glmm.
 
 ::: {.place arguments='top, scope: "parent", float: true'}
 
