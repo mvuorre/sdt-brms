@@ -3,6 +3,7 @@
 Revisions based on review
 
 - Fix criterion placement and description in @fig-sdt-example and @fig-sdt1
+- Fix missing parentheses in @eq-mix
 - Update README links
 
 ## 0.9.0

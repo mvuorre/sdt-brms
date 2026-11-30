@@ -1777,11 +1777,11 @@ While the unequal variances SDT model fits observer data better than does the eq
 In this section, I briefly outline how the mixture SDT model discussed in @decarlo_statistical_2010 can be fit with brms. Substituting $\lambda$ in @decarlo_statistical_2010 (eqn. 19, p. 309) with $\theta$, in line with how brms labels it, we can write the model as a mixture of two cumulative models (@eq-mix).
 
 $$
-\begin{align}
-Pr(r_i = k) =\
-  &\theta(\Phi(c_k - \eta_i) - \Phi(c_{k-1} - \eta_i)) + \\
-  &1 - \theta(\Phi(c_k) - \Phi(c_{k-1}))
-\end{align}
+\begin{aligned}
+\Pr(r_i = k) =\
+  &\theta \left[\Phi(c_k - \eta_i) - \Phi(c_{k-1} - \eta_i)\right] + \\
+  &(1 - \theta) \left[\Phi(c_k) - \Phi(c_{k-1})\right]
+\end{aligned}
 $${#eq-mix}
 
 The above equation is a mixture of two processes. The main process includes a predictor ($\eta$) and thus allows for an effect of stimulus, and the second process omits the predictor: On inattention trials there can be no effect of the stimulus as it was not attended to. We translate this model to brms' syntax in @lst-mix1. The key addition here is the inclusion of two response distributions (`family = mixture(), nmix = 2`), and the inclusion of `stimulus` predictor in modeling only the first of these.
