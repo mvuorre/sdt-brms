@@ -1333,20 +1333,33 @@ fit_evsdt_thresholds <- brm(
 
 This "fixed thresholds" model is conceptually very similar to the "random intercepts" model above, but instead of estimating one deviation per subject, we have estimated all five thresholds for all participants. To make this clear, I show the model's summary below. Contrast this to summary above, which reported random intercepts (their SD as `sd(Intercept)`) and slopes (`sd(stimulusOld)`), this only includes random slopes and instead fixed ("population level") thresholds for participants, reported as `Intercept[subject, threshold]` in @lst-glmm-evsdt-thresholds-summary.
 
+```{r}
+#| include: false
+
+# Prevent some bad printout below
+maxpr <- getOption("max.print")
+options(max.print = 20)
+```
+
 ::: {.place arguments='top, scope: "parent", float: true'}
 
 ```{r}
 #| label: glmm-evsdt-thresholds-summary
 #| lst-label: lst-glmm-evsdt-thresholds-summary
 #| lst-cap: "Summary of model `fit_evsdt_thresholds`."
-#| echo: !expr -1
 #| code-fold: show
 
-options(max.print = 20)
 summary(fit_evsdt_thresholds)
 ```
 
 :::
+
+```{r}
+#| include: false
+
+# Restore printing
+options(max.print = maxpr)
+```
 
 To help clarify the difference between these two models, I show the implied latent distributions and thresholds from the "fixed thresholds" model in @fig-glmm-thresholds1 (along with @fig-glmm-rating1). As is shown, the "fixed thresholds" model (bottom) allows for flexible thresholds for each participant, whereas the "random intercepts" model (top) only allows the average location of the thresholds to vary between participants. Also notable is the extremely low first threshold for participant 19: This participant had zero "1 (sure new)" responses (either for new or old items). The data therefore tell us that this participant's first threshold is somewhere below the second, and "how far below" is determined by the prior distribution, which by default in brms is a Student-*t*(3, 0, 2.5) on each threshold.
 
@@ -1603,7 +1616,7 @@ loo_compare(fit_evsdt, fit_evsdt_thresholds)
 
 # Advanced SDT models
 
-In this section, we cover the estimation of two generalizations of the SDT model, the unequal variances and finite mixtures models (for both single subjects and multiple individuals using multilevel regression). As above, our focus is on practical application; readers requiring a more theoretical treatment can refer to standard texts [@greenSignalDetectionTheory1966; @macmillan_detection_2005; @wickensElementarySignalDetection2001]; a more complete mathematical treatment is @decarlo_statistical_2010.
+In this section, we cover the estimation of two generalizations of the SDT model, the unequal variances model (for single subjects and multiple individuals using multilevel regression) and finite mixtures model (for an individual subject). As above, our focus is on practical application; readers requiring a more theoretical treatment can refer to standard texts [@greenSignalDetectionTheory1966; @macmillan_detection_2005; @wickensElementarySignalDetection2001]; a more complete mathematical treatment is @decarlo_statistical_2010.
 
 ## Unequal variances
 
@@ -1819,14 +1832,14 @@ fit_mix1 <- brm(
 )
 ```
 
-I show results of this model in @lst-mix1-summary. First, although the summary reports two vectors of thresholds, one for each response distribution in the mixture, they are automatically constrained to equality (`mu1_Intercept[1]` = `mu2_Intercept[1]`; see `?mixture`), as we wanted for this model. Second, `mu1_stimulusOld` is *d'*; the effect of `stimulus` for the first response distribution `mu1`---notice that there is no effect for the second distribution (`mu2`).
+I show results of this model in @lst-mix1-summary. First, although the summary reports two vectors of thresholds, one for each response distribution in the mixture, they are automatically constrained to equality (`mu1_Intercept[1]` = `mu2_Intercept[1]`; see `?mixture`), as we wanted for this model. Second, `mu1_stimulusOld` is *d'* for the attended trials; the effect of `stimulus` for the first response distribution `mu1`---notice that there is no effect for the second distribution (`mu2`). Because `stimulus` is treatment-coded, $\eta_i = 0$ for new items, so the two components are identical for new items and the mixture only applies to responses to old items. The mixing proportions `theta1` and `theta2` (= 1 − `theta1`) therefore describe old items: ~86% of participant 1's old items were attended and ~14% were not (posterior means). By default, this model has fixed the latent variances at 1 (`disc1` = `disc2` = 1). For more details on interpreting this model, see @decarlo_statistical_2010.
 
 ::: {.place arguments='top, scope: "parent", float: true'}
 
 ```{r}
 #| label: fit-mix1-summary
 #| lst-label: lst-mix1-summary
-#| lst-cap: "Summary of model `fit_mix1`."
+#| lst-cap: "Summary of mixture model `fit_mix1`."
 #| echo: true
 #| code-fold: show
 
@@ -1835,55 +1848,7 @@ summary(fit_mix1)
 
 :::
 
-By default, this model has fixed the latent variances at 1 (`disc1` = `disc2` = 1). But now we have two additional parameters `theta1` that index the mixture proportions. We see that participant 1's responses are a mixture of ~86% attended trials, and ~14% non-attended trials (posterior means). For more details on interpreting this model, see @decarlo_statistical_2010.
-
-## Multilevel mixture SDT model
-
-After estimating the mixture model for one participant, we now turn to estimating it for a sample of individuals using a multilevel model. The syntax (@lst-mix) is identical to that in @lst-mix1, but we now include by-person random effects on the parameters.
-
-```{r}
-#| label: fit-mix
-#| results: hide
-#| lst-label: lst-mix
-#| lst-cap: "Estimating a mixture SDT model for multiple participants with a multilevel model."
-#| echo: true
-#| code-fold: show
-
-fit_mix <- brm(
-  bf(
-    response | weights(n) ~ 1,
-    mu1 ~ 1 + stimulus + (1 + stimulus | p | pid),
-    mu2 ~ 1,
-    theta2 ~ 1 + (1 | p | pid),
-    family = mixture(
-      cumulative("probit"),
-      nmix = 2,
-      order = "mu"
-    )
-  ),
-  data = dat2,
-  control = list(adapt_delta = 0.95),
-  file = "cache/fit-mix"
-)
-```
-
-I print the summary of this model's results in @lst-mix-summary. In addition to Multilevel Hyperparameters (the parameters' heterogeneities in the population), we now have an estimate of the average mixing proportion of the second component `theta2_Intercept`, but this is reported on scale of the link function (logits).
-
-::: {.place arguments='top, scope: "parent", float: true'}
-
-```{r}
-#| label: fit-mix-summary
-#| lst-label: lst-mix-summary
-#| lst-cap: "Summary of model `fit_mix`."
-#| echo: true
-#| code-fold: show
-
-summary(fit_mix)
-```
-
-:::
-
-
+Extending this model to multiple participants with a multilevel model is conceptually rather straightforward, but requires care: The obvious specification (adding subject-specific intercepts to `mu1`) would shift only the attended component's criteria, so that responses to new items also become a mixture. Instead, each participant's criteria must be shared by both mixture components so that, as in @eq-mix, responses to new items are unaffected by the mixture. We therefore leave the multilevel mixture model for future work or as an exercise to the reader.
 
 # Conclusion
 
@@ -1891,13 +1856,13 @@ Signal Detection Theory is "one of the greatest successes of mathematical psycho
 
 While many SDT models are accessible to researchers via well-known computational formulas [@stanislaw_calculation_1999], those don't always easily generalize to more complex research designs, and can ignore important sources of variability [e.g. due to item heterogeneity @rouder_introduction_2005; see also @rouder_signal_2007]. Moreover, these calculations introduce added complexity to researchers, who do not always recognize that the models can be estimated with standard tools, such as Generalized Linear (Mixed) Models [GLMM; @decarlo_signal_1998; @decarlo_using_2003] that are straightforward to generalize to more complex research designs.
 
-My aim with this tutorial was to provide an introduction to how the GLMM can be used to estimate a variety of SDT models, ranging from single-subject analyses to multilevel mixture models that account for attention lapses, using bayesian regression methods implemented in the brms R package [@rcoreteamLanguageEnvironmentStatistical2025; @burkner_brms:_2017].
+My aim with this tutorial was to provide an introduction to how the GLMM can be used to estimate a variety of SDT models, ranging from single-subject analyses to multilevel unequal variances models, and a mixture model that account for attention lapses, using bayesian regression methods implemented in the brms R package [@rcoreteamLanguageEnvironmentStatistical2025; @burkner_brms:_2017].
 
 # Disclosures
 
 ## Data and code availability
 
-The code and data underlying this work are available in the online supplement at <https://mvuorre.github.io/sdt-regression> (archived at <https://doi.org/10.5281/zenodo.23366517>).
+The code and data underlying this work are available in the online supplement at <https://mvuorre.github.io/sdt-brms> (archived at <https://doi.org/10.5281/zenodo.23366517>).
 
 ## Author contributions
 
@@ -2110,7 +2075,7 @@ pa <- pa +
 (pa | pb)
 ```
 
-Next, we draw a more complete picture by using the model to predict (z-scored) hit rates for the entire range of hypothetical false alarm rates. We obtain the predicted ROC curves from the multilevel EVSDT, UVSDT, and mixture models at both the population- and participant-specific levels.
+Next, we draw a more complete picture by using the model to predict (z-scored) hit rates for the entire range of hypothetical false alarm rates. We obtain the predicted ROC curves from the multilevel EVSDT and UVSDT models at both the population- and participant-specific levels.
 
 ```{r}
 #| label: roc-model-evsdt
@@ -2202,69 +2167,21 @@ roc_uvsdt <- bind_rows(
   tibble()
 ```
 
-```{r}
-#| label: roc-model-mix
-#| lst-label: lst-roc-model-mix
-#| lst-cap: Calculating predicted ROC curves from the multilevel mixture model.
-#| echo: !expr is_html
-#| code-fold: show
-
-roc_mix <- bind_rows(
-  spread_draws(
-    fit_mix,
-    b_mu1_stimulusOld,
-    b_theta2_Intercept
-  ) |>
-    mutate(
-      pid = "Population",
-      b_theta2_Intercept = plogis(b_theta2_Intercept)
-    ) |>
-    select(pid, .draw, starts_with("b_")),
-  spread_draws(
-    fit_mix,
-    b_mu1_stimulusOld,
-    b_theta2_Intercept,
-    r_pid__mu1[pid, parameter] | parameter,
-    r_pid__theta2[pid, parameter]
-  ) |>
-    filter(pid %in% pids) |>
-    mutate(
-      b_mu1_stimulusOld = b_mu1_stimulusOld + stimulusOld,
-      b_theta2_Intercept = plogis(b_theta2_Intercept + r_pid__theta2),
-      pid = as.character(pid)
-    ) |>
-    ungroup() |>
-    select(pid, .draw, starts_with("b_"))
-) |>
-  crossing(grid) |>
-  mutate(
-    hr = (1 - b_theta2_Intercept) *
-      pnorm(x, b_mu1_stimulusOld, 1, lower = F) +
-      b_theta2_Intercept * pnorm(x, 0, 1, lower = FALSE),
-    zhr = qnorm(hr)
-  ) |>
-  group_by(pid, fr, zfr) |>
-  mean_qi(hr, zhr, .width = WIDTHS) |>
-  tibble()
-```
-
 We then visualize these ROCs together in @fig-roc-model.
 
 ```{r}
 #| label: fig-roc-model
-#| fig-cap: "Receiver operating characteristic curves from multilvel EVSDT, UVSDT, and mixture models."
+#| fig-cap: "Receiver operating characteristic curves from multilevel EVSDT and UVSDT models."
 #| fig-width: !expr fig_full
-#| fig-asp: 0.62
 
 # All ROCs
 tmp <- bind_rows(
   "EVSDT" = roc_evsdt,
   "UVSDT" = roc_uvsdt,
-  "Mix" = roc_mix,
   .id = "Model"
 ) |>
   tibble() |>
-  mutate(Model = factor(Model, levels = c("EVSDT", "UVSDT", "Mix")))
+  mutate(Model = factor(Model, levels = c("EVSDT", "UVSDT")))
 
 pa <- roc_dat |>
   filter(

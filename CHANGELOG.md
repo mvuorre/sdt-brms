@@ -7,6 +7,7 @@ Revisions based on review
 - Clarified subject-specific parameters in @eq-glmm
 - Clarified directionality of correlation in first GLMM
 - Fix note about priors re subject-specific threshold models
+- Drop multilevel mixture model as I don't want to deal with the participant-specific thresholds in this writeup
 - Update README links
 
 ## 0.9.0
