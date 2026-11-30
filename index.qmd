@@ -165,7 +165,7 @@ The participants then decide, based on whether current evidence exceeds their cr
 
 ```{r}
 #| label: fig-sdt-example
-#| fig-cap: "Illustration of subjective evidence distributions postulated by Signal Detection Theory. Each stimulus presentation elicits a degree of evidence, which is assumed to be normally distributed as a sum of many unknown sources of noise in the information processing flow from stimulus to consciousness. On noise trials (left; e.g. new items in a memory experiment), the evidence distribution is centered on zero. On signal trials (right; e.g. old items) the distribution has some positive mean if the participant can---on average---distinguish the signal from noise. The vertical line illustrates the decision criterion *c* which the evidence must exceed for a participant to decide that the trial contained a signal. The distance between the two distributions' means indicates discriminability *d'*."
+#| fig-cap: "Illustration of subjective evidence distributions postulated by Signal Detection Theory. Each stimulus presentation elicits a degree of evidence, which is assumed to be normally distributed as a sum of many unknown sources of noise in the information processing flow from stimulus to consciousness. On noise trials (left; e.g. new items in a memory experiment), the evidence distribution is centered on zero. On signal trials (right; e.g. old items) the distribution has some positive mean if the participant can---on average---distinguish the signal from noise. The vertical line illustrates the decision criterion, which the evidence must exceed for a participant to decide that the trial contained a signal. The bias measure *c* is the criterion's distance from the midpoint between the two distributions' means (arrow); negative values indicate a liberal bias. The distance between the two distributions' means indicates discriminability *d'*."
 #| fig-asp: 0.6
 #| cache: false
 
@@ -175,6 +175,7 @@ zhr <- 0.86
 zfr <- -0.10
 crit <- -(zhr + zfr) / 2
 dprime <- zhr - zfr
+kloc <- crit + dprime / 2 # criterion location relative to the noise mean (-zfr)
 cl <- dnorm(dprime / 2) # Likelihood at intersection
 ry <- .01 # Response type annotation y-coordinate
 
@@ -185,8 +186,7 @@ pa <- ggplot() +
   ) +
   scale_x_continuous(
     "Evidence",
-    breaks = c(-3, -2, -1, crit, 0, 1, 2, 3),
-    labels = c("-3", "-2", "-1", "c", "0", "1", "2", "3")
+    breaks = -3:3
   ) +
   scale_y_continuous(
     "Density",
@@ -202,10 +202,10 @@ pa <- ggplot() +
     aes(
       xdist = dist_normal(mu = 0, sd = 1),
       fill = after_stat(
-        ifelse(x > crit, "False alarm", "Correct rejection")
+        ifelse(x > kloc, "False alarm", "Correct rejection")
       )
     ),
-    p_limits = c(.001, .999),
+    p_limits = c(.0001, .9999),
     alpha = 0.33,
     linewidth = 0,
     scale = 1,
@@ -223,7 +223,7 @@ pa <- ggplot() +
     aes(
       xdist = dist_normal(mu = dprime, sd = 1),
       fill = after_stat(
-        ifelse(x > crit, "Hit", "Miss")
+        ifelse(x > kloc, "Hit", "Miss")
       )
     ),
     p_limits = c(.0001, .9999),
@@ -255,14 +255,14 @@ pa <- ggplot() +
   ) +
   # Annotate criterion
   geom_vline(
-    xintercept = crit,
-    linewidth = 0.33
+    xintercept = kloc,
+    linewidth = 0.25
   ) +
   # Annotate response types
   annotate(
     "segment",
-    x = crit + 0.2,
-    xend = crit + 1.6,
+    x = kloc + 0.2,
+    xend = kloc + 1.6,
     y = ry,
     yend = ry,
     linewidth = 0.25,
@@ -271,14 +271,14 @@ pa <- ggplot() +
   annotate(
     "text",
     label = '"Yes"',
-    x = crit + 0.8,
+    x = kloc + 0.8,
     y = ry,
     vjust = -0.5
   ) +
   annotate(
     "segment",
-    x = crit - 0.2,
-    xend = crit - 1.6,
+    x = kloc - 0.2,
+    xend = kloc - 1.6,
     y = ry,
     yend = ry,
     linewidth = 0.25,
@@ -287,8 +287,23 @@ pa <- ggplot() +
   annotate(
     "text",
     label = '"No"',
-    x = crit - 0.8,
+    x = kloc - 0.8,
     y = ry,
+    vjust = -0.5
+  ) +
+  annotate(
+    "segment",
+    x = dprime / 2,
+    xend = kloc,
+    y = cl,
+    yend = cl,
+    arrow = arrow(length = unit(4, "pt"), type = "closed")
+  ) +
+  annotate(
+    "text",
+    label = "c",
+    x = (dprime / 2 + kloc) / 2,
+    y = cl,
     vjust = -0.5
   ) +
   theme(
@@ -500,7 +515,7 @@ The `sdt` data frame (@tbl-sdt) now has every participant's *d'* and *c*, and th
 ```{r}
 #| label: fig-sdt1
 #| echo: false
-#| fig-cap: "**Left.** The signal detection model for three participants. The two curves are the noise (dashed) and signal distributions (solid); the vertical line represents the response criterion *c*. *d'* is the distance between the two distributions' means. Of these three participants, 29 has the lowest *c* and therefore the most liberal response bias. Participant 19 has the smallest *d'* and therefore the worst ability to discriminate between new and old items. **Right.** Scatterplot of all participants' criteria and d', with the three participants shown in the left panel highlighted in bold font."
+#| fig-cap: "**Left.** The signal detection model for three participants. The two curves are the noise (dashed) and signal distributions (solid); the vertical line represents the response criterion, located at *c* + *d'*/2 relative to the noise distribution's mean. *d'* is the distance between the two distributions' means. Of these three participants, 29 has the lowest *c* and therefore the most liberal response bias. Participant 19 has the smallest *d'* and therefore the worst ability to discriminate between new and old items. **Right.** Scatterplot of all participants' criteria and d', with the three participants shown in the left panel highlighted in bold font."
 #| fig-asp: 0.7
 
 pids <- c(19, 20, 29)
@@ -513,7 +528,7 @@ pa <- sdt |>
   ) +
   scale_x_continuous(
     "Evidence",
-    breaks = c(-3, 0, 3, 6)
+    breaks = c(-2, 0, 2, 4)
   ) +
   stat_slab(
     data = tibble(m = 0, s = 1),
@@ -525,7 +540,7 @@ pa <- sdt |>
     fill = NA
   ) +
   geom_vline(
-    aes(xintercept = crit),
+    aes(xintercept = crit + dprime / 2),
     linewidth = 0.25
   ) +
   stat_slab(
