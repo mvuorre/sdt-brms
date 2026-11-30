@@ -2,7 +2,7 @@
 
 - Matti Vuorre (mjvuorre@uvt.nl)
 
-Source of *Estimating Signal Detection Models with regression using the brms R package* (<https://osf.io/preprints/psyarxiv/vtfc3>). Repo at <https://github.com/mvuorre/sdt-regression>. Archived at TODO.
+Source of *Estimating Signal Detection Models with regression using the brms R package* (<https://osf.io/preprints/psyarxiv/vtfc3>). Repo at <https://github.com/mvuorre/sdt-brms>, archived at <https://doi.org/10.5281/zenodo.23366517>.
 
 ## Reproduce / contribute
 

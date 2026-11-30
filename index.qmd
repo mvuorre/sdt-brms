@@ -49,10 +49,10 @@ format:
         href: TODO
         icon: archive
       - text: Online supplement
-        href: https://mvuorre.github.io/sdt-regression
+        href: https://mvuorre.github.io/sdt-brms
         icon: globe2
       - text: GitHub Repository
-        href: https://github.com/mvuorre/sdt-regression
+        href: https://github.com/mvuorre/sdt-brms
         icon: github
 citation:
   type: article
