@@ -95,7 +95,7 @@ library(tidyverse)
 #| cache: false
 
 # Output options
-is_html <- is_html_output()
+is_html <- is_html_output() || rlang::is_interactive()
 
 # Figure sizes (for one/two col PDF and HTML)
 fig_col <- if (is_html) 6.5 else 3.2
