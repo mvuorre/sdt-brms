@@ -1338,9 +1338,9 @@ This "fixed thresholds" model is conceptually very similar to the "random interc
 ```{r}
 #| include: false
 
-# Prevent some bad printout below
+# Prevent some bad printout  below
 maxpr <- getOption("max.print")
-options(max.print = 20)
+options(max.print = 26)
 ```
 
 ::: {.place arguments='top, scope: "parent", float: true'}
