@@ -1935,7 +1935,9 @@ For example, if there were two groups of participants, indexed by variable `grou
 brm(response ~ stimulus * group + (stimulus | pid), ...)
 ```
 
-This model would have two additional parameters: `group` would describe the difference in *c* between groups, and the interaction term `stimulus:group` would describe the difference in *d'* between groups. If we were additionally interested in the effects of `condition`, a within-subject manipulation, we could write:
+This model would have two additional parameters. Because `stimulus` is coded as -0.5 and 0.5, `group` would describe the difference in the intercept between groups (that is, in $-c$ and a positive value would indicate a lower and thus more liberal criterion in the second group), and the interaction term `stimulus:group` would describe the difference in *d'* between groups. (With R's default treatment coding of `stimulus` (0/1), `group` would instead describe the group difference in z-scored false alarm rates.)
+
+If we were additionally interested in the effects of `condition`, a within-subject manipulation, we could write:
 
 ```r
 brm(response ~ stimulus * group * condition + (stimulus * condition | pid), ...)
