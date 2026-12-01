@@ -10,6 +10,7 @@ Revisions based on review
 - Fix note about priors re subject-specific threshold models
 - Drop multilevel mixture model as I don't want to deal with the participant-specific thresholds in this writeup
 - Improve ROC descriptions and figures
+- Fix some typos
 - Update README links
 
 ## 0.9.0

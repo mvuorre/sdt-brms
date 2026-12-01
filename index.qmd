@@ -13,7 +13,7 @@ affiliations:
     name: Tilburg University
     department: Department of Social Psychology
 abstract: |
-  Signal Detection Theory (SDT) is a widely used framework for studying perceptual and cognitive processes. To apply SDT, researchers typically calculate SDT models' parameters with well-known formulas. However, manual calculation methods can be cumbersome and limited as they do not, for example, allow estimating parameters with uncertainty. In this tutorial I connect SDT to regression models that researchers are already familiar with in order to bring the flexibility of modern regression estimation techniques to modeling of SDT data. I begin with a glance at SDT's fundamentals, and then show how to manually calculate basic SDT parameters. In the bulk of the tutorial, I show step-by-step implementations of estimating various SDT models using the brms R package. I progress from analyses of binary Yes/No tasks to rating task models with multilevel structures, and briefly discuss more advanced models such as ones with unequal variances and mixtures. Throughout, I highlight benefits of the regression-based approach, such as dealing with missing data, multilevel structures, and quantifying uncertainty. By framing SDT models as regression models, researchers gain access to a powerful set of flexible tools while maintaining the conceptual clarity that makes SDT valuable. A regression-based approach not only simplifies SDT analyses but also extends SDT's utility through flexible parameter estimation with uncertainty measures and the ability to incorporate predictors at multiple levels of analysis.
+  Signal Detection Theory (SDT) is a widely used framework for studying perceptual and cognitive processes. To apply SDT, researchers typically calculate SDT models' parameters with well-known formulas. However, manual calculation methods can be cumbersome and limited as they do not readily quantify uncertainty or extend to complex designs. In this tutorial I connect SDT to regression models that researchers are already familiar with in order to bring the flexibility of modern regression estimation techniques to modeling of SDT data. I begin with a glance at SDT's fundamentals, and then show how to manually calculate basic SDT parameters. In the bulk of the tutorial, I show step-by-step implementations of estimating various SDT models using the brms R package. I progress from analyses of binary Yes/No tasks to rating task models with multilevel structures, and briefly discuss more advanced models such as ones with unequal variances and mixtures. Throughout, I highlight benefits of the regression-based approach, such as dealing with missing data, multilevel structures, and quantifying uncertainty. By framing SDT models as regression models, researchers gain access to a powerful set of flexible tools while maintaining the conceptual clarity that makes SDT valuable. A regression-based approach not only simplifies SDT analyses but also extends SDT's utility through flexible parameter estimation with uncertainty measures and the ability to incorporate predictors at multiple levels of analysis.
 bibliography: bibliography.bib
 keywords: [
   r, 
@@ -23,7 +23,7 @@ keywords: [
   tutorial
 ]
 authornote: |
-  This manuscript is available under a CC-BY license at <https://doi.org/10.31234/osf.io/vtfc3_v1>. The code and data underlying this work are available in an online supplement at <https://mvuorre.github.io/sdt-regression> (archived at <https://doi.org/10.5281/zenodo.23366517>).
+  This manuscript is available under a CC-BY license at <https://doi.org/10.31234/osf.io/vtfc3_v1>. The code and data underlying this work are available in an online supplement at <https://mvuorre.github.io/sdt-brms> (archived at <https://doi.org/10.5281/zenodo.23366517>).
 format:
   preprint-typst:
     theme: jou
@@ -46,7 +46,7 @@ format:
         href: https://osf.io/preprints/psyarxiv/vtfc3
         icon: file-pdf
       - text: Zenodo Repository
-        href: TODO
+        href: https://doi.org/10.5281/zenodo.23366517
         icon: archive
       - text: Online supplement
         href: https://mvuorre.github.io/sdt-brms
@@ -166,7 +166,7 @@ The participants then decide, based on whether current evidence exceeds their cr
 ```{r}
 #| label: fig-sdt-example
 #| fig-cap: "Illustration of subjective evidence distributions postulated by Signal Detection Theory. Each stimulus presentation elicits a degree of evidence, which is assumed to be normally distributed as a sum of many unknown sources of noise in the information processing flow from stimulus to consciousness. On noise trials (left; e.g. new items in a memory experiment), the evidence distribution is centered on zero. On signal trials (right; e.g. old items) the distribution has some positive mean if the participant can---on average---distinguish the signal from noise. The vertical line illustrates the decision criterion, which the evidence must exceed for a participant to decide that the trial contained a signal. The bias measure *c* is the criterion's distance from the midpoint between the two distributions' means (arrow); negative values indicate a liberal bias. The distance between the two distributions' means indicates discriminability *d'*."
-#| fig-asp: 0.6
+#| fig-asp: 0.74
 #| cache: false
 
 # Example data (pid=7)
@@ -304,7 +304,7 @@ pa <- ggplot() +
     label = "c",
     x = (dprime / 2 + kloc) / 2,
     y = cl,
-    vjust = -0.5
+    vjust = -0.55
   ) +
   theme(
     axis.ticks.y = element_blank(),
@@ -339,7 +339,7 @@ After discussing analyses of the basic Yes/No task, I move to rating tasks where
 
 Throughout, I assume readers are familiar with regression models. I refer those in need of a refresher to texts such as @gelmanRegressionOtherStories2020, @mcelreathStatisticalRethinkingBayesian2020, or @cetinkaya-rundelIntroductionModernStatistics2024. I implement analyses in the Bayesian framework due to its flexibility, computational robustness, and conceptual clarity. For reasons of brevity I provide minimal explanations of this framework; interested readers should consult standard texts such as @kruschke_doing_2014, @mcelreathStatisticalRethinkingBayesian2020, and @gelman_bayesian_2013. Accessible introductory articles are, for example, @kruschkeBayesianNewStatistics2017 and @kruschkeBayesianDataAnalysis2017.
 
-Finally, I show additional benefits of estimating SDT models with regression. For one, prior distributions and multilevel models deal elegantly with edge cases where participants have missing data (e.g. no false alarms). Moreover, the estimated parameters seamlessly inform other common SDT metrics, such as Receiver Operating Characteristic (ROC) curves, all of which retain and allow representing the estimation uncertainty associated with the underlying parameters.
+Finally, I show additional benefits of estimating SDT models with regression. For one, prior distributions and multilevel models deal elegantly with edge cases such as participants with no false alarms. Moreover, the estimated parameters seamlessly inform other common SDT metrics, such as Receiver Operating Characteristic (ROC) curves, all of which retain and allow representing the estimation uncertainty associated with the underlying parameters.
 
 # SDT analysis of Yes/No data
 
@@ -347,7 +347,7 @@ The tasks outlined above are typically called "Yes/No" experiments, because the 
 
 ## Example Yes/No task and data
 
-To illustrate the most commonly used SDT model, we examine data from the control condition of Experiment 2 in @koen_examining_2013: 48 subjects studied a list of 200 words for 1.5s each. After a filler task, participants were tested with 200 new and 200 old words. In the test phase, participants rated their confidence in whether each word was new or old with a 6-point Likert item (1: "sure new", 2: "maybe new", 3: "guess new", 4: "guess old", 5: "maybe old", 6: "sure old"). This data set is included in the R package MPTinR [@singmann_mptinr:_2013].
+To illustrate the most commonly used SDT model, we examine data from the control condition of Experiment 2 in @koen_examining_2013: 48 subjects studied a list of 150 words for 1.5s each. After a filler task, participants were tested with the 150 studied (old) words and 150 new words. In the test phase, participants rated their confidence in whether each word was new or old with a 6-point Likert item (1: "sure new", 2: "maybe new", 3: "guess new", 4: "guess old", 5: "maybe old", 6: "sure old"). This data set is included in the R package MPTinR [@singmann_mptinr:_2013].
 
 For the purposes of the first part of this tutorial, and following the authors' first analysis (Table 1 in @koen_examining_2013), we first bin the rating responses to binary "new" (1-3) and "old" (4-6) responses. The resulting data (@tbl-dat) is then typical of Yes/No tasks.
 
@@ -437,14 +437,15 @@ After classifying trials, we aggregate participants' data to hit (hits / (hits +
 ```{r}
 #| label: lst-sdt2
 #| lst-label: lst-sdt2
-#| lst-cap: "Classifying Yes/No experiment trials into hits, misses, false alarms, and correct rejections using the `case_when()` function from the dplyr R package."
+#| lst-cap: "Aggregating classified trials to counts per participant, and calculating hit and false alarm rates."
 #| echo: true
 
 sdt <- sdt |>
   count(pid, type) |>
   pivot_wider(
     names_from = type,
-    values_from = n
+    values_from = n,
+    values_fill = 0
   ) |>
   mutate(
     hr = hit / (hit + miss),
@@ -494,7 +495,7 @@ sdt <- sdt |>
   )
 ```
 
-I z-score the hit and false alarm rates and then calculate each participant's *c* and *d'* from the z-scores in @lst-sdt3. The resulting data table is shown in @tbl-sdt.
+I z-score the hit and false alarm rates and then calculate each participant's *c* and *d'* from the z-scores in @lst-sdt3. The resulting data table is shown in @tbl-sdt. (If a participant had a hit or false alarm rate of exactly 0 or 1, e.g. no false alarms, its z-score would be infinite, and so would *d'* and *c*. Such rates are usually corrected before z-scoring, for example by adding 0.5 to every count [the "log-linear correction"], or by replacing 0 and 1 with 1/(2N) and 1 − 1/(2N), where N is the number of trials [@stanislaw_calculation_1999]. No participant in these data has such rates. Importantly, the regression approach below entirely avoids these ad hoc corrections.)
 
 ```{r}
 #| label: tbl-sdt
@@ -578,7 +579,7 @@ pb <- sdt |>
 
 # Estimating SDT parameters with regression
 
-We have now "manully" calculated, rather than statistically estimated, participants' SDT parameters. While standard practice, this approach has at least two potential downsides. First, we have not quantified our uncertainty in the parameters. For example, were we interested in a statistical comparison of participant 19's and 29's criteria, we could only report a point estimate of this difference.
+We have now "manually" calculated, rather than statistically estimated, participants' SDT parameters. While standard practice, this approach has at least two potential downsides. First, we have not quantified our uncertainty in the parameters. For example, were we interested in a statistical comparison of participant 19's and 29's criteria, we could only report a point estimate of this difference.
 
 Second, any further questions---estimating (differences in) population means, for example---would require additional models of these point estimates. These further models would ignore the uncertainty inherent in the participant-specific parameters. This point may not matter for perfectly balanced designs, but would be especially important when participants complete different numbers of trials or have missing data.
 
@@ -626,7 +627,7 @@ Now that we have prepared our data, we proceed to specifying our regression mode
 $$
 \begin{aligned}
 r_i &\sim \text{Bernoulli}(p_i) \\
-p_i &= \Phi(\beta_0 + \beta_1\text{s}_i)
+p_i &= \Phi(\beta_0 + \beta_1s_i)
 \end{aligned}
 $${#eq-glm}
 
@@ -700,17 +701,17 @@ summary(fit_glm)
 
 :::
 
-The regression parameters (`Intercept` ($-c = \beta_0$) and `stimulus1` ($d' = \beta_1$)) are described in the "Regression Coefficients" table in the above output. `Estimate` reports the posterior means, which are comparable to maximum likelihood point estimates. `Est.Error` reports the posterior standard deviations, which are comparable to standard errors. The estimated parameters' means match the point estimates we calculated by hand (see @tbl-sdt), but note the reversed sign of *c*. The next two columns report the parameter's 95% Credible Intervals (CIs). Finally, the `Rhat` and `_ESS` values provide diagnostic information (convergence and effective posterior sample size, respectively) about the Bayesian estimation procedure. The former should be close to 1.00, and the latter as large as possible. We do not consider these metrics further, but see e.g. @gelman_bayesian_2013.
+The regression parameters (`Intercept` ($-c = \beta_0$) and `stimulus1` ($d' = \beta_1$)) are described in the "Regression Coefficients" table in the above output. `Estimate` reports the posterior means, which are comparable to maximum likelihood point estimates. `Est.Error` reports the posterior standard deviations, which are comparable to standard errors. The estimated parameters' means closely match the point estimates we calculated by hand (see @tbl-sdt), but note the reversed sign of *c*. The next two columns report the parameter's 95% Credible Intervals (CIs). Finally, the `Rhat` and `_ESS` values provide diagnostic information (convergence and effective posterior sample size, respectively) about the Bayesian estimation procedure. The former should be close to 1.00, and the latter as large as possible. We do not consider these metrics further, but see e.g. @gelman_bayesian_2013.
 
 ## Interpreting the model
 
 We read in the above output that the model intercept, corresponding to -*c*, has a positive posterior mean, but its CI considerably overlaps zero. Therefore, this participant is not strongly biased in favor of responding either "Yes" or "No". The slope coefficient `stimulus1`, corresponding to *d'*, is positive and indicates that the latent evidence distribution of signal trials for this participant is ~1.4 z-scores greater than the noise distribution: The participant has good discriminability and is able to tell old stimuli from new.
 
-We now return to the two shortcomings of manually calculating SDT parameters alluded to above. First, the model assigns credibility to a range of parameter values (the CI), instead of returning only the most likely value (the posterior mean). I illustrate these degrees of certainty in the left panel of @fig-glm. This figure is a smoothed bivariate density of the scatterplot of posterior samples of $p(\beta_0, \beta_1)$, and indicates more credible SDT parameter values in lighter yellow hues. The point estimate shown in red is a poor representation of this more complete picture.
+We now return to the two shortcomings of manually calculating SDT parameters alluded to above. First, the model assigns credibility to a range of parameter values (the CI), instead of returning only a single point estimate (the posterior mean). I illustrate these degrees of certainty in the left panel of @fig-glm. This figure is a smoothed bivariate density of the scatterplot of posterior samples of $p(\beta_0, \beta_1)$, and indicates more credible SDT parameter values in lighter yellow hues. The point estimate shown in red is a poor representation of this more complete picture.
 
 ```{r}
 #| label: fig-glm
-#| fig-cap: "SDT parameters as estimated with a Generalized Linear Model. **Left.** The (approximate) joint posterior density of subject 1's SDT parameters. Lighter hues indicate higher posterior density and therefore parameter values in which we are more confident. The red dot indicates the manually calculated point estimate of *c* and *d'*. **Right.** Posterior means and 95%CIs of all participants' parameters (empty circles and intervals) along with manually calculated point estimates (filled circles). The two are in perfect agreement."
+#| fig-cap: "SDT parameters as estimated with a Generalized Linear Model. **Left.** The (approximate) joint posterior density of subject 1's SDT parameters. Lighter hues indicate higher posterior density and therefore parameter values in which we are more confident. The red dot indicates the manually calculated point estimate of *c* and *d'*. **Right.** Posterior means and 95%CIs of all participants' parameters (empty circles and intervals) along with manually calculated point estimates (filled circles). The two are in close agreement."
 #| fig-asp: 0.65
 
 pid1color <- "red"
@@ -858,7 +859,7 @@ sdt_agg |>
   format_tt()
 ```
 
-The sample means are estimates of the population means, and the sample standard deviations divided by square root of the number of subjects are standard deviations of the means' sampling distributions, the standard errors. Note that this method involves calculating point estimates of unknown parameters (the subject-specifc estimates), and then summarizing these parameters with additional models. In other words, we first fit N models with P parameters each (N = number of subjects, P = 2 parameters), and then P more models to summarise the subject-specific models.
+The sample means are estimates of the population means, and the sample standard deviations divided by square root of the number of subjects estimate the standard deviations of the means' sampling distributions, the standard errors. Note that this method involves calculating point estimates of unknown parameters (the subject-specific estimates), and then summarizing these parameters with additional models. In other words, we first fit N models with P parameters each (N = number of subjects, P = 2 parameters), and then P more models to summarise the subject-specific models.
 
 ## Multilevel model
 
@@ -869,9 +870,9 @@ This model is identical to the GLM in @eq-glm, but now the subject-specific *d'*
 $$
 \begin{aligned}
 r_{ij} &\sim \text{Bernoulli}(p_{ij}) \\
-p_{ij} &= \Phi((\gamma_{0j} + \beta_0) + (\gamma_{1j} + \beta_1)\text{s}_{ij}) \\
+p_{ij} &= \Phi((\gamma_{0j} + \beta_0) + (\gamma_{1j} + \beta_1)s_{ij}) \\
 \begin{bmatrix}
-  \gamma_0 \\ \gamma_1
+  \gamma_{0j} \\ \gamma_{1j}
 \end{bmatrix} &\sim
 \operatorname{MVN}\left(
   \begin{bmatrix} 0 \\ 0 \end{bmatrix},
@@ -907,7 +908,7 @@ fit_glmm <- brm(
 )
 ```
 
-However, before proceeding, we introduce a computational shortcut. As the number of trials and participants increases, data in long format (such as `dat` shown in @tbl-dat) quickly grows in size. Because of how Bayesian models are estimated, larger data and more complex models increase the model estimation time. We therefore estimate exactly the same model, but on data that is aggregated to counts of unique response-predictor combinations to speed up the estimation process. We do this in @lst-glmm, where we aggregate the raw data (with `{r} nrow(dat)` rows) to a table of `pid`-`stimulus`-`response` counts (indicated by `n` in the data table that now has `{r} nrow(count(dat, pid, stimulus, response))` rows). We can then reap the speed benefits of this data aggregation by using `weights(n)` to indicate how much weight to give to observation.
+However, before proceeding, we introduce a computational shortcut. As the number of trials and participants increases, data in long format (such as `dat` shown in @tbl-dat) quickly grows in size. Because of how Bayesian models are estimated, larger data and more complex models increase the model estimation time. We therefore estimate exactly the same model, but on data that is aggregated to counts of unique response-predictor combinations to speed up the estimation process. We do this in @lst-glmm, where we aggregate the raw data (with `{r} nrow(dat)` rows) to a table of `pid`-`stimulus`-`response` counts (indicated by `n` in the data table that now has `{r} nrow(count(dat, pid, stimulus, response))` rows). We can then reap the speed benefits of this data aggregation by using `weights(n)` to indicate how much weight to give to each observation.
 
 ```{r}
 #| label: fit-glmm
@@ -1096,10 +1097,10 @@ Above, we noted that a GLM with a Bernoulli response function and probit link fu
 
 For rating data, the SDT model is very similar to the one for Yes/No task data, but now includes multiple intercepts, commonly referred to as thresholds. These thresholds index criteria that subjects use to split their internal experiences (evidence) to the different response categories, and therefore conceptually correspond to the criterion in the Yes/No model. However note that the rating models below use R's default treatment coding for `stimulus` (new = 0, old = 1), so that $\eta = 0$ for new items. Each threshold is therefore the position of the criterion on the evidence axis, where the noise distribution is centered at 0 (the vertical line in @fig-sdt-example). It is not the criterion's distance from the midpoint between the noise and signal distributions, as *c* in @eq-c. (If we used the -0.5 / 0.5 contrast coding as above, each threshold $c_k$ would instead equal the *c* that we would get from @eq-c after collapsing the ratings into "old" [ratings above *k*] and "new" [ratings at or below *k*] responses.)
 
-For *K* response options, we need $K - 1$ thresholds. We label these thresholds as $c_k$ ($\tau_k$ in @burknerOrdinalRegressionModels2019; $\alpha_k$ or $\kappa_k$ in @mcelreathStatisticalRethinkingBayesian2020, Chapter 12.3.) The thresholds are ordered $c_1 < \dots < c_{K-1}$ because people should be more likely to respond "sure old" rather than "maybe old" when evidence (memory strength) is greater. For convenience, we also define $c_0 = -\infty$ and $c_K = \infty$. We then write the probability of a response *r* being in category *k* in @eq-thresholds.
+For *K* response options, we need $K - 1$ thresholds. We label these thresholds as $c_k$ ($\tau_k$ in @burknerOrdinalRegressionModels2019, not to be confused with the standard deviations $\tau$ in @eq-glmm; $\alpha_k$ or $\kappa_k$ in @mcelreathStatisticalRethinkingBayesian2020, Chapter 12.3.) The thresholds are ordered $c_1 < \dots < c_{K-1}$ because people should be more likely to respond "sure old" rather than "maybe old" when evidence (memory strength) is greater. For convenience, we also define $c_0 = -\infty$ and $c_K = \infty$. We then write the probability of a response *r* being in category *k* in @eq-thresholds.
 
 $$
-Pr(r_i = k) = \Phi(c_k - \eta_i) - \Phi(c_{k-1} - \eta_i).
+\Pr(r_i = k) = \Phi(c_k - \eta_i) - \Phi(c_{k-1} - \eta_i).
 $${#eq-thresholds}
 
 We can consider @eq-thresholds as a (somewhat convoluted) inverse link function, which maps the linear predictor $\eta$ to category probabilities; we then specify a regression model on $\eta$:
@@ -1192,9 +1193,9 @@ For a sample of subjects, we could again compute each individual's parameters an
 
 $$
 \begin{aligned}
-\eta_{ij} &= \gamma_{0j} + (\gamma_{1j} + \beta_1)\text{s}_{ij} \\
+\eta_{ij} &= \gamma_{0j} + (\gamma_{1j} + \beta_1)s_{ij} \\
 \begin{bmatrix}
-  \gamma_0 \\ \gamma_1
+  \gamma_{0j} \\ \gamma_{1j}
 \end{bmatrix} &\sim
 \operatorname{MVN}\left(
   \begin{bmatrix} 0 \\ 0 \end{bmatrix},
@@ -1203,7 +1204,7 @@ $$
 \end{aligned}
 $${#eq-eta-glmm}
 
-Notice that we again omit any population-level intercept in @eq-eta-glmm, but include by-subject random intercepts $\gamma_0$. I omit expanding $\Sigma$ here--it is the same as in @eq-glmm. The brms syntax is the same as in @lst-glmm, but instead of a bernoulli outcome distribution, we use `cumulative()` (@lst-glmm-evsdt). Alternatively, the model syntax is identical to that in @lst-glm-rating, but we now include subject-specific random coefficients with `(stimulus | pid)`.
+Notice that we again omit any population-level intercept in @eq-eta-glmm, but include by-subject random intercepts $\gamma_{0j}$. I omit expanding $\Sigma$ here--it is the same as in @eq-glmm. The brms syntax is the same as in @lst-glmm, but instead of a bernoulli outcome distribution, we use `cumulative()` (@lst-glmm-evsdt). Alternatively, the model syntax is identical to that in @lst-glm-rating, but we now include subject-specific random coefficients with `(stimulus | pid)`.
 
 ```{r}
 #| label: fit-glmm-evsdt
@@ -1434,7 +1435,7 @@ Given these two different models for essentially the same analytic problem, it i
 
 ```{r}
 #| label: fig-glmm-thresholds2
-#| fig-cap: "Comparison of d' parameters from multilevel rating model with random subject-specific intercepts (blue) and fixed subject-specific thresholds (red). **Left.** Posterior means and 95%CIs of d' from both models; estimates are comparable and rank orders are reasonably similar. **Right.** Scatterplot of subject-specific d' from the two models shows they are strongly correlated (r = [.80, .93]). Filled point and intervals indicate the population-level d' and its 95%CI."
+#| fig-cap: "Comparison of d' parameters from multilevel rating model with random subject-specific intercepts (blue) and fixed subject-specific thresholds (red). **Left.** Posterior means and 95%CIs of d' from both models; estimates are comparable and rank orders are reasonably similar. **Right.** Scatterplot of subject-specific d' from the two models shows they are strongly correlated (correlation of posterior means *r* = .88, 95%CI [.80, .93]). Filled point and intervals indicate the population-level d' and its 95%CI."
 #| fig-asp: 0.55
 
 coef_evsdt <- spread_draws(fit_evsdt, r_pid[pid, variable], b_stimulusOld) |>
@@ -1604,7 +1605,7 @@ bind_rows(
 
 Moreover, @fig-evsdt-epred reveals a critical difference between the models. The random-intercepts model is able to make predictions at the population level (which fit reasonably well), while the fixed thresholds does not. This is because the latter model does not estimate population-level thresholds, but instead its estimates are limited to the subjects in the current sample.
 
-We now conclude the tutorial section on estimating basic signal detection theoretic models data using (multilevel) bayesian regression models, and turn toward more advanced SDT models.
+We now conclude the tutorial section on estimating basic signal detection theoretic models of data using (multilevel) bayesian regression models, and turn toward more advanced SDT models.
 
 ```{r}
 #| eval: false
@@ -1618,7 +1619,7 @@ loo_compare(fit_evsdt, fit_evsdt_thresholds)
 
 # Advanced SDT models
 
-In this section, we cover the estimation of two generalizations of the SDT model, the unequal variances model (for single subjects and multiple individuals using multilevel regression) and finite mixtures model (for an individual subject). As above, our focus is on practical application; readers requiring a more theoretical treatment can refer to standard texts [@greenSignalDetectionTheory1966; @macmillan_detection_2005; @wickensElementarySignalDetection2001]; a more complete mathematical treatment is @decarlo_statistical_2010.
+In this section, we cover the estimation of two generalizations of the SDT model, the unequal variances model (for single subjects and multiple individuals using multilevel regression) and finite mixture model (for an individual subject). As above, our focus is on practical application; readers requiring a more theoretical treatment can refer to standard texts [@greenSignalDetectionTheory1966; @macmillan_detection_2005; @wickensElementarySignalDetection2001]; a more complete mathematical treatment is @decarlo_statistical_2010.
 
 ## Unequal variances
 
@@ -1629,19 +1630,19 @@ A generalization of the EVSDT model, the unequal variance (UVSDT) model adds one
 The UVSDT model, for one participant's data, is a generalization of @eq-thresholds
 
 $$
-Pr(r_i = k) =
-  \Phi(\frac{c_k - \eta_i}{\sigma_i}) -
-  \Phi(\frac{c_{k-1} - \eta_i}{\sigma_i})
+\Pr(r_i = k) =
+  \Phi\left(\frac{c_k - \eta_i}{\sigma_i}\right) -
+  \Phi\left(\frac{c_{k-1} - \eta_i}{\sigma_i}\right)
 $${#eq-uvsdt1-original}
 
-This model---also knows as a probit model with heteroscedastic error (e.g. @decarlo_statistical_2010)---can be readily estimated with the brms R package [@burkner_brms:_2017; @burknerOrdinalRegressionModels2019]. Before we do so, we note that brms parameterizes this model with an equivalent formulation using different terminology, in line with conventions in item response theory [@burknerBayesianItemResponse2021]:
+This model---also known as a probit model with heteroscedastic error (e.g. @decarlo_statistical_2010)---can be readily estimated with the brms R package [@burkner_brms:_2017; @burknerOrdinalRegressionModels2019]. Before we do so, we note that brms parameterizes this model with an equivalent formulation using different terminology, in line with conventions in item response theory [@burknerBayesianItemResponse2021]:
 
 $$
 \begin{aligned}
-Pr(r_i = k) =\
+\Pr(r_i = k) =\
   &\Phi(\text{disc}_i \times (c_k - \eta_i)) - \Phi(\text{disc}_i \times (c_{k-1} - \eta_i)) \\
 \eta_i =\ &\beta_1s_i \\
-\text{log}(\text{disc}_i) =\ &\beta_2s_i
+\log(\text{disc}_i) =\ &\beta_2s_i
 \end{aligned}
 $${#eq-uvsdt1}
 
@@ -1755,7 +1756,7 @@ ggplot() +
 
 Above, we fit the UVSDT model for a single subject. However, we typically want to discuss inferences about the population, not individual subjects. Further, if we wish to discuss individual subjects, we should place them in the context of other subjects. A multilevel model accomplishes these goals by including both population- and subject-level parameters. We extend the code from @lst-uvsdt1 to a hierarchical model by specifying varying parameters across participants @lst-uvsdt.
 
-Recall from above that using `|p|` leads to estimating correlations among the varying effects. There will only be one standard deviation associated with the thresholds; that is, the model assumes that subjects vary around the mean threshold similarly for all thresholds. We can then estimate the model as before.
+Using `|p|` in both formulas (`p` is an arbitrary label) tells brms to estimate correlations between the subject-specific effects in the two formulas, so that, for example, subjects' *d'*s and their signal distributions' standard deviations can be correlated. There will only be one standard deviation associated with the thresholds; that is, the model assumes that subjects vary around the mean threshold similarly for all thresholds. We can then estimate the model as before.
 
 ```{r}
 #| label: fit-uvsdt
@@ -1804,7 +1805,7 @@ Let's first focus on the Regression Coefficients: The effects for the "average p
 
 While the unequal variances SDT model fits observer data better than does the equal variances model, it provides no explanation to why the latent variances might differ. One explanation for this difference is that observers might, on a subset of trials, be inattentive to the task:
 
->An inattentive observer dozes off, or at least drifts into reverie, on some proportion of trials; because failing to respond is usually discouraged,this leads to an unknown numberof d′=0 trials,ones on which the observer responds despite not having paid attention, mixed in with the others [@macmillan_detection_2005, p. 46]
+>An inattentive observer dozes off, or at least drifts into reverie, on some proportion of trials; because failing to respond is usually discouraged, this leads to an unknown number of d′=0 trials, ones on which the observer responds despite not having paid attention, mixed in with the others [@macmillan_detection_2005, p. 46]
 
 In this section, I briefly outline how the mixture SDT model discussed in @decarlo_statistical_2010 can be fit with brms. Substituting $\lambda$ in @decarlo_statistical_2010 (eqn. 19, p. 309) with $\theta$, in line with how brms labels it, we can write the model as a mixture of two cumulative models (@eq-mix).
 
@@ -1956,7 +1957,7 @@ brm(response ~ stimulus * group * condition + (stimulus * condition | pid), ...)
 
 # Examining ROCs {.appendix}
 
-The Receiving Operator Characteristic (ROC) curve displays hits as a function of false alarms, for possibly multiple criteria, and is a useful description of detection data in its own right. As such, it is useful to be able to generate ROC curves implied by the model. Here, we illustrate how to obtain ROC curves from fitted models with uncertainty estimates and overlay them on raw data.
+The Receiver Operating Characteristic (ROC) curve displays hits as a function of false alarms, for possibly multiple criteria, and is a useful description of detection data in its own right. As such, it is useful to be able to generate ROC curves implied by the model. Here, we illustrate how to obtain ROC curves from fitted models with uncertainty estimates and overlay them on raw data.
 
 First, I show code for calculating (z-scored) hit and false alarm rates both from data and the EVSDT model's predictions.
 
