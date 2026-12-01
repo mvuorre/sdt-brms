@@ -1306,7 +1306,7 @@ pa <- coefs_evsdt |>
 pa
 ```
 
-To aid interpretation, I have also visualized the multilevel cumulative model's implied SDT model, for the population average and three subjects, in @fig-glmm-rating1. A close inspection of this figure reveals that the distance between the thresholds (vertical lines) is identical for every participant (and the population average). While this formulation of the model is parsimonious, it imposes a restriction that SDT typically does not: The spacing of thresholds is identical for every participant, and only their overall location can differ. To relax this restriction, we now estimate a variation of this model with separate thresholds for each participant.
+To aid interpretation, I have also visualized the multilevel cumulative model's implied SDT model, for the population average and three subjects, in @fig-glmm-rating1. A close inspection of this figure reveals that the distance between the thresholds (vertical lines) is identical for every participant (and the population average). While this formulation of the model is parsimonious, it imposes a restriction that SDT does not: The spacing of thresholds is identical for every participant, and only their overall location can differ. To relax this restriction, we now estimate a variation of this model with separate thresholds for each participant.
 
 ### A multilevel model with subject-specific thresholds
 
@@ -1624,7 +1624,7 @@ In this section, we cover the estimation of two generalizations of the SDT model
 
 The models discussed above have all assumed that the latent evidence distributions associated with signal and noise trials have the same variability. Accordingly, in more general treatments, the model above is known as the equal variance SDT (EVSDT) model. However, when tested, this assumption is consistently found inadequate: Experiments have repeatedly shown that the signal distribution has greater variance than the noise distribution in a wide variety of subject domains. For example, @koen_examining_2013 reported increased signal distribution variability across four memory experiments.
 
-A generalization of the EVSDT model, the unequal variance (UVSDT) model adds one parameter to estimate the signal distribution's variance. Recall that it is always assumed that the noise distribution has a standard deviation of 1. Importantly, we cannot estimate this additional parameter for binary outcomes (Yes/No task), and so below focus on the rating data.
+A generalization of the EVSDT model, the unequal variance (UVSDT) model adds one parameter to estimate the signal distribution's variance. Recall that the noise distribution's standard deviation is fixed to 1: The latent evidence scale has no natural unit, so this choice is done to identify the model. Importantly, we cannot estimate this additional parameter for binary outcomes (Yes/No task), and so below focus on the rating data.
 
 The UVSDT model, for one participant's data, is a generalization of @eq-thresholds
 
@@ -1651,7 +1651,7 @@ In this parameterization, $\sigma = 1/\text{disc}$. We highlight this conversion
 #| label: fit-uvsdt1
 #| results: hide
 #| lst-label: lst-uvsdt1
-#| lst-cap: "Estimating multiple participants' rating data with an unequal variances cumulative model."
+#| lst-cap: "Modeling one participant's rating data with an unequal variances cumulative model."
 #| echo: true
 #| code-fold: show
 
@@ -1665,34 +1665,43 @@ fit_uvsdt1 <- brm(
 )
 ```
 
-We print the model's summary below. Before inspecting it in detail, refer to the model summary of the EVSDT model fitted to one subject's rating data above. Notice that it reports an estimate of `disc`, which is fixed to one if no regression model for it is specified. Below, we obtain `disc_stimulusOld`, which is the discrimination parameter estimated from data. But, for a standard SDT interpretation, it is useful to post-process the model parameters to obtain an estimate of the signal distribution's standard deviation (@lst-uvsdt-convert).
+We print the model's key parameters in @tbl-uvsdt-1. Before inspecting the table in detail, refer to the model summary of the EVSDT model fitted to one subject's rating data above. Notice that it reports an estimate of `disc`, which is fixed to one if no regression model for it is specified. Below, we obtain `disc_stimulusOld`, the logarithm of the discrimination parameter for old items, $\log(\text{disc}_{old}) = -\log(\sigma_{signal})$. But, for a standard SDT interpretation, it is useful to post-process the model parameters to obtain an estimate of the signal distribution's standard deviation (@lst-uvsdt-convert). In addition, a common sensitivity measure for the UVSDT model is $d_a$, which expresses the distance between the means in units of the root mean square of the two standard deviations [@macmillan_detection_2005]. We calculate this in @lst-uvsdt-convert.
 
 ```{r}
 #| label: uvsdt-convert
 #| lst-label: lst-uvsdt-convert
-#| lst-cap: "Converting the log-discriminability parameter to a standard deviation."
+#| lst-cap: "Converting the log-discriminability parameter to a standard deviation, and calculating $d_a$."
 #| echo: true
 #| code-fold: show
 
-as_draws_df(
+tbl_uvsdt1 <- as_draws_df(
   fit_uvsdt1,
   variable = "b_",
   regex = TRUE
 ) |>
-  mutate(sd_old = exp(-b_disc_stimulusOld)) |>
+  mutate(
+    sd_old = exp(-b_disc_stimulusOld),
+    d_a = b_stimulusOld * sqrt(2 / (1 + sd_old^2))
+  ) |>
   summarise_draws(
     mean,
     sd,
     ~ quantile2(.x, probs = c(.025, .975))
-  ) |>
-  tt()
+  )
 ```
 
-From above, we find an estimated signal distribution standard deviation of approximately 1.24 (posterior mean). Plotting the model's implied distributions illustrates this graphically (@fig-uvsdt1).
+```{r}
+#| label: tbl-uvsdt-1
+#| tbl-cap: Table of key parameters' summaries from one participant's UVSDT model.
+
+tt(tbl_uvsdt1)
+```
+
+From @tbl-uvsdt-1 we find an estimated signal distribution standard deviation of approximately 1.24 (posterior mean), and a $d_a$ of approximately 1.36, smaller than the distance between the means in noise-SD units (`b_stimulusOld` = 1.54) because the signal distribution is wider. Plotting the model's implied distributions illustrates this graphically (@fig-uvsdt1).
 
 ```{r}
 #| label: fig-uvsdt1
-#| fig-cap: "The unequal variance Gaussian signal detection model, visualized from the parameters' posterior means. The two distributions are the noise distribution (dashed) and the signal distribution (solid). Vertical lines are the thresholds, and d' is indicated by the scaled distance between the peaks of the two distributions."
+#| fig-cap: "The unequal variance Gaussian signal detection model, visualized from the parameters' posterior means. The two distributions are the noise distribution (dashed) and the signal distribution (solid). Vertical lines are the thresholds. The distance between the two distributions' means is expressed in units of the noise distribution's standard deviation."
 #| fig-asp: 0.5
 
 ggplot() +
@@ -1789,7 +1798,7 @@ summary(fit_uvsdt)
 
 :::
 
-Let's first focus on the Regression Coefficients: The effects for the "average person". Intercepts, again, indicate the thresholds used to partition the latent evidence distribution into response categories. `stimulusOld` is *d'*, `disc_stimulusOld` is $-\text{log}(\sigma_{signal})$. It is typically useful to transform the latter to a standard deviation, as is shown in @lst-uvsdt-convert.
+Let's first focus on the Regression Coefficients: The effects for the "average person". Intercepts, again, indicate the thresholds used to partition the latent evidence distribution into response categories. `stimulusOld` is the distance between the two distributions' means in units of the noise distribution's standard deviation (often called $\Delta m$), and `disc_stimulusOld` is $-\log(\sigma_{signal})$. It is typically useful to transform the latter to a standard deviation, as is shown in @lst-uvsdt-convert.
 
 ## Mixture SDT model
 
