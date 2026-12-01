@@ -3,6 +3,7 @@
 Revisions based on review
 
 - Fix criterion placement and description in @fig-sdt-example and @fig-sdt1
+- Clarify thresholds description when introducing the rating model
 - Fix missing parentheses in @eq-mix
 - Clarified subject-specific parameters in @eq-glmm
 - Clarified directionality of correlation in first GLMM
