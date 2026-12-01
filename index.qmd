@@ -467,7 +467,7 @@ $$
 d' = \Phi^{-1}(HR) - \Phi^{-1}(FAR)
 $${#eq-d}
 
-$\Phi$ is the normal distribution function, and is used to convert *z* scores into probabilities. It is available in R as `pnorm()`. $\Phi^{-1}$, the normal quantile function (available in R as `qnorm()`), converts proportions into *z* scores.
+$\Phi$ is the standard normal cumulative distribution function, and is used to convert *z* scores into probabilities. It is available in R as `pnorm()`. $\Phi^{-1}$, the normal quantile function (available in R as `qnorm()`), converts proportions into *z* scores.
 
 But why do we use a normal distribution? Recall from above that SDT posits that each stimulus leads to a subjective (or "latent") value of evidence. This evidence is not fixed by the stimulus but varies from trial to trial because of noise in the system perceiving the stimulus. We do not know what the myriad sources of this variability might be, so the normal distribution that results from the sum of many independent variations, is a natural choice. Note that other distributions, although rarely used, are possible [@decarlo_signal_1998].
 
@@ -630,7 +630,7 @@ p_i &= \Phi(\beta_0 + \beta_1\text{s}_i)
 \end{aligned}
 $${#eq-glm}
 
-Because probabilities have lower and upper limits at 0 and 1, we model *p* through a link function. A common choice for a link function for models of binary data is the logistic, leading to the familiar logistic regression model. However, we use the probit link function $\Phi$ which maps the unbounded continuous linear combination of the predictors to probabilities (line 2 above).
+Because probabilities have lower and upper limits at 0 and 1, we model *p* through a link function. A common choice for a link function for models of binary data is the logistic, leading to the familiar logistic regression model. However, we use the probit link function $\Phi^{-1}$, whose inverse $\Phi$ maps the unbounded linear combination of the predictors to probabilities (line 2 above).
 
 Given this parameterization, the intercept of the model ($\beta_0$) will indicate the z-scored probability of responding "old" when all predictors are zero (see @lst-contrasts). When `stimulus`, our predictor, is "sum-to-zero" coded as we have done above, the intercept corresponds to -*c* (see @eq-c). The slope of the model ($\beta_1$) is the difference in z-scored probabilities of saying "old" between old and new items, and therefore $d' = \beta_1$ (see @eq-d). For a more complete treatment of the connection between SDT models and GLM, see @decarlo_signal_1998.
 
@@ -884,7 +884,7 @@ p_{ij} &= \Phi((\gamma_{0j} + \beta_0) + (\gamma_{1j} + \beta_1)\text{s}_{ij}) \
 \end{aligned}
 $${#eq-glmm}
 
-The responses $r_{ij}$ are 0 if participant *j* responded "new" on trial *i* and 1 if they responded "old". The probability of an "old" response on row *i* for subject *j* is $p_{ij}$ (line 1 in @eq-glmm). We then write a linear model on the *p*'s *z*-scores ($\Phi$, line 2). The subject-specific intercepts ($\gamma_{0j}$) and slopes ($\gamma_{1j}$) are deviations from population-level parameters $\beta_0$ and $\beta_1$, so that subject *j*'s criterion is $c_j = -(\beta_0 + \gamma_{0j})$ and their sensitivity is $d'_j = \beta_1 + \gamma_{1j}$. The population-level parameters can be interpreted as parameters "for the average person" [@bolger_intensive_2013].
+The responses $r_{ij}$ are 0 if participant *j* responded "new" on trial *i* and 1 if they responded "old". The probability of an "old" response on row *i* for subject *j* is $p_{ij}$ (line 1 in @eq-glmm). We then write a linear model on the *z*-scores of the probabilities ($\Phi^{-1}(p_{ij})$, line 2). The subject-specific intercepts ($\gamma_{0j}$) and slopes ($\gamma_{1j}$) are deviations from population-level parameters $\beta_0$ and $\beta_1$, so that subject *j*'s criterion is $c_j = -(\beta_0 + \gamma_{0j})$ and their sensitivity is $d'_j = \beta_1 + \gamma_{1j}$. The population-level parameters can be interpreted as parameters "for the average person" [@bolger_intensive_2013].
 
 These subject-specific deviations are modeled as draws from a multivariate normal distribution, whose covariance matrix $\Sigma$ contains the (co)variances of the parameters in the population (line 3). The software we use instead estimates standard deviations and correlations, and so the covariance matrix is constructed on line 4. The standard deviations $\tau$ describe the between-person heterogeneities in the population. The correlation term $\rho$ describes the relationship between the subject-specific intercepts and slopes, that is, between $-c$ and $d'$: A positive $\rho$ means that people with greater sensitivity tend to have lower (more liberal) criteria. This model is therefore more informative than running multiple separate GLMs, because it allows examining parameters' heterogeneity in the population [e.g. @vuorreCommunicatingCausalEffect2024].
 
@@ -1100,7 +1100,7 @@ $$
 Pr(r_i = k) = \Phi(c_k - \eta_i) - \Phi(c_{k-1} - \eta_i).
 $${#eq-thresholds}
 
-We can consider @eq-thresholds as a somewhat convoluted link function, after which we specify a regression model on the linear predictor $\eta$:
+We can consider @eq-thresholds as a (somewhat convoluted) inverse link function, which maps the linear predictor $\eta$ to category probabilities; we then specify a regression model on $\eta$:
 
 $$
 \eta_i = \beta_1s_i
