@@ -1306,7 +1306,7 @@ pa <- coefs_evsdt |>
 pa
 ```
 
-To aid interpretation, I have also visualized the multilevel cumulative model's implied SDT model, for the population average and three subjects, in @fig-glmm-rating1. A close inspection of this figure reveals that the distance between the thresholds (vertical lines) is identical for every participant (and the population average). While this formulation of the model is parsimonius, it is important to note that it could be considered in violation of some SDT assumptions by not allowing these thresholds to flexibly vary between individuals. To address this potential limitation, we now estimate a variation of this model that estimates fixed subject-specific thresholds.
+To aid interpretation, I have also visualized the multilevel cumulative model's implied SDT model, for the population average and three subjects, in @fig-glmm-rating1. A close inspection of this figure reveals that the distance between the thresholds (vertical lines) is identical for every participant (and the population average). While this formulation of the model is parsimonious, it imposes a restriction that SDT typically does not: The spacing of thresholds is identical for every participant, and only their overall location can differ. To relax this restriction, we now estimate a variation of this model with separate thresholds for each participant.
 
 ### A multilevel model with subject-specific thresholds
 
