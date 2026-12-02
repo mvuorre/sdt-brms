@@ -349,7 +349,7 @@ Finally, I show additional benefits of estimating SDT models with regression. Fo
 
 # SDT analysis of Yes/No data
 
-The tasks outlined above are typically called "Yes/No" experiments, because the participant's task is to provide a binary "Yes" or "No" response to a stimulus that either does or does not contain the "signal" that participants attempt to detect. In the ongoing memory example, previously seen (old) items are the signal stimuli, and new items the noise stimuli. In this tutorial, we first focus on analyses of data from Yes/No tasks.
+The tasks outlined above are typically called "Yes/No" experiments, because the participant's task is to provide a binary "Yes" or "No" response to a stimulus that either does or does not contain the "signal" that participants attempt to detect. In the ongoing memory example, previously seen (old) items are the signal stimuli, and new items the noise stimuli.
 
 ## Example Yes/No task and data
 
@@ -501,7 +501,7 @@ sdt <- sdt |>
   )
 ```
 
-I z-score the hit and false alarm rates and then calculate each participant's *c* and *d'* from the z-scores in @lst-sdt3. The resulting data table is shown in @tbl-sdt. (If a participant had a hit or false alarm rate of exactly 0 or 1, e.g. no false alarms, its z-score would be infinite, and so would *d'* and *c*. Such rates are usually corrected before z-scoring, for example by adding 0.5 to every count [the "log-linear correction"], or by replacing 0 and 1 with 1/(2N) and 1 − 1/(2N), where N is the number of trials [@stanislaw_calculation_1999]. No participant in these data has such rates. Importantly, the regression approach below entirely avoids these ad hoc corrections.)
+I z-score the hit and false alarm rates and then calculate each participant's *c* and *d'* from the z-scores in @lst-sdt3. The resulting data table is shown in @tbl-sdt. (If a participant had a hit or false alarm rate of exactly 0 or 1, e.g. no false alarms, its z-score would be infinite, and so would *d'* and *c*. Such rates are usually corrected before z-scoring, for example by adding 0.5 to every count [the "log-linear correction"], or by replacing 0 and 1 with 1/(2N) and 1 − 1/(2N), where N is the number of trials [@stanislaw_calculation_1999]. No participant in these data has such rates. Importantly, the Bayesian regression approach below avoids these ad hoc corrections, because priors (and, in multilevel models, partial pooling) keep the estimates finite.)
 
 ```{r}
 #| label: tbl-sdt
@@ -1652,7 +1652,7 @@ $$
   \Phi\left(\frac{c_{k-1} - \eta_i}{\sigma_i}\right)
 $${#eq-uvsdt1-original}
 
-This model---also known as a probit model with heteroscedastic error (e.g. @decarlo_statistical_2010)---can be readily estimated with the brms R package [@burkner_brms:_2017; @burknerOrdinalRegressionModels2019]. Before we do so, we note that brms parameterizes this model with an equivalent formulation using different terminology, in line with conventions in item response theory [@burknerBayesianItemResponse2021]:
+Here, $\sigma_i$ is the standard deviation of the evidence distribution on trial *i*: 1 for new items and $\sigma_{signal}$ for old items. This model---also known as a probit model with heteroscedastic error (e.g. @decarlo_statistical_2010)---can be readily estimated with the brms R package [@burkner_brms:_2017; @burknerOrdinalRegressionModels2019]. Before we do so, we note that brms parameterizes this model with an equivalent formulation using different terminology, in line with conventions in item response theory [@burknerBayesianItemResponse2021]:
 
 $$
 \begin{aligned}
@@ -1683,7 +1683,7 @@ fit_uvsdt1 <- brm(
 )
 ```
 
-We print the model's key parameters in @tbl-uvsdt-1. Before inspecting the table in detail, refer to the model summary of the EVSDT model fitted to one subject's rating data above. Notice that it reports an estimate of `disc`, which is fixed to one if no regression model for it is specified. Below, we obtain `disc_stimulusOld`, the logarithm of the discrimination parameter for old items, $\log(\text{disc}_{old}) = -\log(\sigma_{signal})$. But, for a standard SDT interpretation, it is useful to post-process the model parameters to obtain an estimate of the signal distribution's standard deviation (@lst-uvsdt-convert). In addition, a common sensitivity measure for the UVSDT model is $d_a$, which expresses the distance between the means in units of the root mean square of the two standard deviations [@macmillan_detection_2005]. We calculate this in @lst-uvsdt-convert.
+We print the model's key parameters in @tbl-uvsdt-1. Before inspecting the table in detail, refer to the model summary of the EVSDT model fitted to one subject's rating data above. Notice that it reports `disc` = 1: this parameter is fixed to one if no regression model for it is specified. Below, we obtain `disc_stimulusOld`, the logarithm of the discrimination parameter for old items, $\log(\text{disc}_{old}) = -\log(\sigma_{signal})$. But, for a standard SDT interpretation, it is useful to post-process the model parameters to obtain an estimate of the signal distribution's standard deviation (@lst-uvsdt-convert). In addition, a common sensitivity measure for the UVSDT model is $d_a$, which expresses the distance between the means in units of the root mean square of the two standard deviations [@macmillan_detection_2005]. We calculate this in @lst-uvsdt-convert.
 
 ```{r}
 #| label: uvsdt-convert
@@ -1976,7 +1976,7 @@ brm(response ~ stimulus * group * condition + (stimulus * condition | pid), ...)
 
 # Examining ROCs {.appendix}
 
-The Receiver Operating Characteristic (ROC) curve displays hits as a function of false alarms, for possibly multiple criteria, and is a useful description of detection data in its own right. As such, it is useful to be able to generate ROC curves implied by the model. Here, we illustrate how to obtain ROC curves from fitted models with uncertainty estimates and overlay them on raw data.
+The Receiver Operating Characteristic (ROC) curve displays hit rates as a function of false alarm rates, for possibly multiple criteria, and is a useful description of detection data in its own right. As such, it is useful to be able to generate ROC curves implied by the model. Here, we illustrate how to obtain ROC curves from fitted models with uncertainty estimates and overlay them on raw data.
 
 First, I calculate (z-scored) hit and false alarm rates both from data and the EVSDT model's predictions. [The code for this appendix is shown in the online supplement.]{.content-visible unless-format="html"}
 
