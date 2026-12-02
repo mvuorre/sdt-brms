@@ -162,7 +162,7 @@ if (getOption("brms.backend") == "stanli" && !stanli::stanli_available()) {
 
 # Signal Detection Theory
 
-Signal Detection Theory (SDT) is a framework for studying, understanding, and modeling a wide range of psychological phenomena [@greenSignalDetectionTheory1966]. Its origins are in the psychophysical study of perception, but is now widely used to study memory, decision making, and other psychological processes. So what is SDT?
+Signal Detection Theory (SDT) is a framework for studying, understanding, and modeling a wide range of psychological phenomena [@greenSignalDetectionTheory1966]. Its origins are in the psychophysical study of perception, but it is now widely used to study memory, decision making, and other psychological processes. So what is SDT?
 
 >*"Detection theory entered psychology as a way to explain detection experiments, in which weak visual or auditory signals must be distinguished from a 'noisy' background."* [@macmillan_detection_2005, p.xiii]
 
@@ -335,7 +335,7 @@ Our conceptual treatment of SDT, for the purposes of an applied tutorial, was ne
 
 While SDT posits latent probability distributions as the basis for decision making, it is also widely applicable as a relatively theory-free analytic framework that simply allows separating response biases from latent abilities, as suggested by the examples above. It is therefore often considered a standard tool in any behavioral scientist's toolkit. Subsequently, software packages for calculating SDT metrics and tutorials illustrating their uses are common [@leeBayesSDTSoftwareBayesian2008; @paulewiczBhsdtrPackageGeneralpurpose2020; @cohenSdtluPackageSignal2021].
 
-In this tutorial, I take a different approach: Much of a behavioral scientist's quantitative training focuses on the General(ized) Linear Model (regression) framework. It is therefore useful to draw a direct connection between this class of common cognitive models (SDT) to tools that researchers already know (GLM) [see also @decarlo_signal_1998; @decarlo_using_2003; @decarlo_statistical_2010].
+In this tutorial, I take a different approach: Much of a behavioral scientist's quantitative training focuses on the General(ized) Linear Model (regression) framework. It is therefore useful to draw a direct connection between this class of common cognitive models (SDT) and tools that researchers already know (GLM) [see also @decarlo_signal_1998; @decarlo_using_2003; @decarlo_statistical_2010].
 
 Moreover, rather than focusing on computational methods for obtaining point estimates of SDT metrics, as is commonly done [e.g. @stanislaw_calculation_1999], using the regression framework to estimate them allows quantifying degrees of uncertainty (e.g. standard errors) in the resulting estimates. Finally, by establishing SDT models as regressions, we gain all the benefits of regression, such as including categorical and continuous within- and between-subject predictors, using multilevel structures for crossed item and subject effects [@rouder_introduction_2005; @rouder_signal_2007], model comparison, and support of established software packages.
 
@@ -479,7 +479,7 @@ $${#eq-d}
 
 $\Phi$ is the standard normal cumulative distribution function, and is used to convert *z* scores into probabilities. It is available in R as `pnorm()`. $\Phi^{-1}$, the normal quantile function (available in R as `qnorm()`), converts proportions into *z* scores.
 
-But why do we use a normal distribution? Recall from above that SDT posits that each stimulus leads to a subjective (or "latent") value of evidence. This evidence is not fixed by the stimulus but varies from trial to trial because of noise in the system perceiving the stimulus. We do not know what the myriad sources of this variability might be, so the normal distribution that results from the sum of many independent variations, is a natural choice. Note that other distributions, although rarely used, are possible [@decarlo_signal_1998].
+But why do we use a normal distribution? Recall from above that SDT posits that each stimulus leads to a subjective (or "latent") value of evidence. This evidence is not fixed by the stimulus but varies from trial to trial because of noise in the system perceiving the stimulus. We do not know what the myriad sources of this variability might be, so the normal distribution that results from the sum of many independent variations is a natural choice. Note that other distributions, although rarely used, are possible [@decarlo_signal_1998].
 
 The response criterion *c* is calculated as:
 
@@ -526,7 +526,7 @@ The `sdt` data frame (@tbl-sdt) now has every participant's *d'* and *c*, and th
 ```{r}
 #| label: fig-sdt1
 #| echo: false
-#| fig-cap: "**Left.** The signal detection model for three participants. The two curves are the noise (dashed) and signal distributions (solid); the vertical line represents the response criterion, located at *c* + *d'*/2 relative to the noise distribution's mean. *d'* is the distance between the two distributions' means. Of these three participants, 29 has the lowest *c* and therefore the most liberal response bias. Participant 19 has the smallest *d'* and therefore the worst ability to discriminate between new and old items. **Right.** Scatterplot of all participants' criteria and d', with the three participants shown in the left panel highlighted in bold font."
+#| fig-cap: "**Left.** The signal detection model for three participants. The two curves are the noise (dashed) and signal distributions (solid); the vertical line represents the response criterion, located at *c* + *d'*/2 relative to the noise distribution's mean. *d'* is the distance between the two distributions' means. Of these three participants, 29 has the lowest *c* and therefore the most liberal response bias. Participant 19 has the smallest *d'* and therefore the worst ability to discriminate between new and old items. **Right.** Scatterplot of all participants' criteria and *d'*, with the three participants shown in the left panel highlighted in bold font."
 #| fig-asp: 0.7
 
 pids_sdt <- c(19, 20, 29)
@@ -652,7 +652,7 @@ Given this parameterization, the intercept of the model ($\beta_0$) will indicat
 
 We now have a variety of software options for estimating the GLM. For this simple model, we could use base R's `glm()`. Here, we use the Bayesian regression modeling R package [brms](https://github.com/paul-buerkner/brms) [@burkner_brms:_2017], because its model formula syntax extends seamlessly to more complicated models that we will discuss later. We can estimate the GLM with brms's `brm()` function by providing as arguments a model formula in brms syntax (identical to base R model syntax for simple models), an outcome distribution with a link function, and a data frame.
 
-brms's model syntax uses variable names from the data. In @lst-brm, we regress the binary `response` outcome on the binary `stimulus` predictor (`response ~ stimulus`). We then specify that outcomes are bernoulli distributed with a probit link function with `family = bernoulli(link="probit")`. We will only model the first participant's data, and therefore specify the data with `data = filter(dat, pid==1)`.
+brms's model syntax uses variable names from the data. In @lst-brm, we regress the binary `response` outcome on the binary `stimulus` predictor (`response ~ stimulus`). We then specify that outcomes are Bernoulli distributed with a probit link function with `family = bernoulli(link="probit")`. We will only model the first participant's data, and therefore specify the data with `data = filter(dat, pid==1)`.
 
 The `brm()` function also allows specifying prior distributions on the parameters, but for this introductory discussion we omit discussion of priors. Finally, we specify `file` to save the estimated model to a file so that we don't have to re-estimate the model whenever we restart R.
 
@@ -698,7 +698,7 @@ if (!file.exists(path)) {
 }
 ```
 
-The estimated model is saved in `fit_glm`, whose `summary()` method returns a numerical summary of the estimated parameters along with some information and diagnostics about the model (@lst-glm-summary)
+The estimated model is saved in `fit_glm`, whose `summary()` method returns a numerical summary of the estimated parameters along with some information and diagnostics about the model (@lst-glm-summary).
 
 ::: {.place arguments='top, scope: "parent", float: true'}
 
@@ -724,7 +724,7 @@ We now return to the two shortcomings of manually calculating SDT parameters all
 
 ```{r}
 #| label: fig-glm
-#| fig-cap: "SDT parameters as estimated with a Generalized Linear Model. **Left.** The (approximate) joint posterior density of subject 1's SDT parameters. Lighter hues indicate higher posterior density and therefore parameter values in which we are more confident. The red dot indicates the manually calculated point estimate of *c* and *d'*. **Right.** Posterior means and 95%CIs of all participants' parameters (empty circles and intervals) along with manually calculated point estimates (filled circles). The two are in close agreement."
+#| fig-cap: "SDT parameters as estimated with a Generalized Linear Model. **Left.** The (approximate) joint posterior density of subject 1's SDT parameters. Lighter hues indicate higher posterior density and therefore parameter values in which we are more confident. The red dot indicates the manually calculated point estimate of *c* and *d'*. **Right.** Posterior means and 95% CIs of all participants' parameters (empty circles and intervals) along with manually calculated point estimates (filled circles). The two are in close agreement."
 #| fig-asp: 0.65
 
 pid1color <- "red"
@@ -830,7 +830,7 @@ pb <- fit_glm_all_pars |>
 (pa | pb)
 ```
 
-Second, consider the bottom and top points in the *c* column of @fig-glm. All we could say based on the point estimates is that the top participant has a far more positive (conservative) criterion than the bottom participant. However, the bayesian estimates would allow directly testing that difference, by virtue of retaining uncertainty in the parameter estimates. Finally, notice how straightforward it was to estimate the SDT parameters with regression: Instead of multiple lines of data wrangling and calculation, the regression model directly returns SDT parameters from the raw data.
+Second, consider the bottom and top points in the *c* column of @fig-glm. All we could say based on the point estimates is that the top participant has a far more positive (conservative) criterion than the bottom participant. However, the Bayesian estimates would allow directly testing that difference, by virtue of retaining uncertainty in the parameter estimates. Finally, notice how straightforward it was to estimate the SDT parameters with regression: Instead of multiple lines of data wrangling and calculation, the regression model directly returns SDT parameters from the raw data.
 
 # SDT for multiple participants
 
@@ -875,7 +875,7 @@ sdt_agg |>
   format_tt()
 ```
 
-The sample means are estimates of the population means, and the sample standard deviations divided by square root of the number of subjects estimate the standard deviations of the means' sampling distributions, the standard errors. Note that this method involves calculating point estimates of unknown parameters (the subject-specific estimates), and then summarizing these parameters with additional models. In other words, we first fit N models with P parameters each (N = number of subjects, P = 2 parameters), and then P more models to summarise the subject-specific models.
+The sample means are estimates of the population means, and the sample standard deviations divided by square root of the number of subjects estimate the standard deviations of the means' sampling distributions, the standard errors. Note that this method involves calculating point estimates of unknown parameters (the subject-specific estimates), and then summarizing these parameters with additional models. In other words, we first fit N models with P parameters each (N = number of subjects, P = 2 parameters), and then P more models to summarize the subject-specific models.
 
 ## Multilevel model
 
@@ -946,7 +946,7 @@ fit_glmm <- brm(
 )
 ```
 
-The Regression Coefficients in the output (@lst-glmm-summary) are -*c* (`Intercept` = $\beta_0$) and *d'* (`stimulus1` = $\beta_1$) for the average person. Recall that we are looking at numerical summaries of (random samples from) the parameters' posterior distributions: `Estimate` is the posterior mean, `Est.Error` the posterior standard deviations, and `l-95% CI` and `u-95% CI` the limits of the 95%CI.
+The Regression Coefficients in the output (@lst-glmm-summary) are -*c* (`Intercept` = $\beta_0$) and *d'* (`stimulus1` = $\beta_1$) for the average person. Recall that we are looking at numerical summaries of (random samples from) the parameters' posterior distributions: `Estimate` is the posterior mean, `Est.Error` the posterior standard deviations, and `l-95% CI` and `u-95% CI` the limits of the 95% CI.
 
 ::: {.place arguments='top, scope: "parent", float: true'}
 
@@ -976,7 +976,7 @@ rho <- posterior_summary(
   number(accuracy = .01)
 ```
 
-However, the GLMM also returns estimates of the parameters' (co)variation in the population. Notice that we also calculated the sample standard deviations, but we have no estimates of uncertainty in those point estimates (@tbl-sdt-agg). The GLMM, on the other hand, provides full posterior distributions for these parameters. The heterogeneity parameters are reported in the Multilevel Hyperparameters section, above. The estimated correlation between $-c$ and *d'* is positive (`{r} rho[1]`, 95%CI [`{r} rho[3]`, `{r} rho[4]`]), suggesting that participants with better discriminability tend to be more liberal, but the estimate is uncertain and compatible with no correlation in the population. The two standard deviations are visualized in the middle panel of @fig-glmm.
+However, the GLMM also returns estimates of the parameters' (co)variation in the population. Notice that we also calculated the sample standard deviations, but we have no estimates of uncertainty in those point estimates (@tbl-sdt-agg). The GLMM, on the other hand, provides full posterior distributions for these parameters. The heterogeneity parameters are reported in the Multilevel Hyperparameters section, above. The estimated correlation between $-c$ and *d'* is positive (`{r} rho[1]`, 95% CI [`{r} rho[3]`, `{r} rho[4]`]), suggesting that participants with better discriminability tend to be more liberal, but the estimate is uncertain and compatible with no correlation in the population. The two standard deviations are visualized in the middle panel of @fig-glmm.
 
 ::: {.place arguments='top, scope: "parent", float: true'}
 
@@ -1123,7 +1123,7 @@ $$
 \eta_i = \beta_1s_i
 $${#eq-eta}
 
-Note that we conspicuously omitted an intercept in the linear model (@eq-eta), because the intercept*s* are already included as thresholds in @eq-thresholds: The cumulative model estimates intercepts ($c_k$) that partition the latent evidence distribution into response categories (*k*), and a slope parameter that indexes the distance between the noise and signal distribution's means. To connect with the SDT model for Yes/No data, we label the slope ($\beta_1$) again as *d'*. The brms syntax for estimating this model with participant 1's data is shown in @lst-glm-rating.
+Note that we conspicuously omitted an intercept in the linear model (@eq-eta), because the intercept*s* are already included as thresholds in @eq-thresholds: The cumulative model estimates intercepts ($c_k$) that partition the latent evidence distribution into response categories (*k*), and a slope parameter that indexes the distance between the noise and signal distributions' means. To connect with the SDT model for Yes/No data, we label the slope ($\beta_1$) again as *d'*. The brms syntax for estimating this model with participant 1's data is shown in @lst-glm-rating.
 
 ```{r}
 #| label: fit-glm-rating
@@ -1141,7 +1141,7 @@ fit_evsdt1 <- brm(
 )
 ```
 
-Note that the only change from the Bernoulli model of Yes/No data (@lst-brm) is that we now used `family = cumulative()`, and the actual rating data (`dat2`). In addition, we have not sum-to-zero coded the `stimulus` predictor for this model. The model's posterior distribution is summarised in @lst-evsdt1-summary.
+Note that the only change from the Bernoulli model of Yes/No data (@lst-brm) is that we now used `family = cumulative()`, and the actual rating data (`dat2`). In addition, we have not sum-to-zero coded the `stimulus` predictor for this model. The model's posterior distribution is summarized in @lst-evsdt1-summary.
 
 ::: {.place arguments='top, scope: "parent", float: true'}
 
@@ -1218,7 +1218,7 @@ $$
 \end{aligned}
 $${#eq-eta-glmm}
 
-Notice that we again omit any population-level intercept in @eq-eta-glmm, but include by-subject random intercepts $\gamma_{0j}$. I omit expanding $\Sigma$ here---it is the same as in @eq-glmm. The brms syntax is the same as in @lst-glmm, but instead of a bernoulli outcome distribution, we use `cumulative()` (@lst-glmm-evsdt). Alternatively, the model syntax is identical to that in @lst-glm-rating, but we now include subject-specific random coefficients with `(stimulus | pid)`.
+Notice that we again omit any population-level intercept in @eq-eta-glmm, but include by-subject random intercepts $\gamma_{0j}$. I omit expanding $\Sigma$ here---it is the same as in @eq-glmm. The brms syntax is the same as in @lst-glmm, but instead of a Bernoulli outcome distribution, we use `cumulative()` (@lst-glmm-evsdt). Alternatively, the model syntax is identical to that in @lst-glm-rating, but we now include subject-specific random coefficients with `(stimulus | pid)`.
 
 ```{r}
 #| label: fit-glmm-evsdt
@@ -1351,7 +1351,7 @@ fit_evsdt_thresholds <- brm(
 )
 ```
 
-This "fixed thresholds" model is conceptually very similar to the "random intercepts" model above, but instead of estimating one deviation per subject, we have estimated all five thresholds for all participants. To make this clear, I show the model's summary below. Contrast this to summary above, which reported random intercepts (their SD as `sd(Intercept)`) and slopes (`sd(stimulusOld)`), this only includes random slopes and instead fixed ("population level") thresholds for participants, reported as `Intercept[subject, threshold]` in @lst-glmm-evsdt-thresholds-summary.
+This "fixed thresholds" model is conceptually very similar to the "random intercepts" model above, but instead of estimating one deviation per subject, we have estimated all five thresholds for all participants. To make this clear, I show the model's summary below. Whereas the summary above reported random intercepts (their SD as `sd(Intercept)`) and slopes (`sd(stimulusOld)`), this summary includes only random slopes, and instead reports fixed ("population-level") thresholds for each participant as `Intercept[subject, threshold]` (@lst-glmm-evsdt-thresholds-summary).
 
 ::: {.place arguments='top, scope: "parent", float: true'}
 
@@ -1480,11 +1480,11 @@ dprime_cor <- number(
 )
 ```
 
-Given these two different models for essentially the same analytic problem, it is then critical to compare their key parameters. In @fig-glmm-thresholds2, I show *d'*s from both models for every participant. As shown, while the participant-specific parameters differ between models, the differences are small and their rank-orderings are very similar (correlation of posterior means *r* = `{r} dprime_cor[1]`, 95%CI [`{r} dprime_cor[2]`, `{r} dprime_cor[3]`]). Moreover, the population-level *d'* is nearly identical between models.
+Given these two different models for essentially the same analytic problem, it is then critical to compare their key parameters. In @fig-glmm-thresholds2, I show *d'*s from both models for every participant. As shown, while the participant-specific parameters differ between models, the differences are small and their rank-orderings are very similar (correlation of posterior means *r* = `{r} dprime_cor[1]`, 95% CI [`{r} dprime_cor[2]`, `{r} dprime_cor[3]`]). Moreover, the population-level *d'* is nearly identical between models.
 
 ```{r}
 #| label: fig-glmm-thresholds2
-#| fig-cap: "Comparison of d' parameters from multilevel rating model with random subject-specific intercepts (blue) and fixed subject-specific thresholds (red). **Left.** Posterior means and 95%CIs of d' from both models; estimates are comparable and rank orders are reasonably similar. **Right.** Scatterplot of subject-specific d' from the two models shows they are strongly correlated. Filled point and intervals indicate the population-level d' and its 95%CI."
+#| fig-cap: "Comparison of *d'* parameters from multilevel rating model with random subject-specific intercepts (blue) and fixed subject-specific thresholds (red). **Left.** Posterior means and 95% CIs of *d'* from both models; estimates are comparable and rank orders are reasonably similar. **Right.** Scatterplot of subject-specific *d'* from the two models shows they are strongly correlated. Filled point and intervals indicate the population-level *d'* and its 95% CI."
 #| fig-asp: 0.55
 
 LIMITS <- c(-0.1, 2.5)
@@ -1619,9 +1619,9 @@ bind_rows(
 
 :::
 
-Moreover, @fig-evsdt-epred reveals a critical difference between the models. The random-intercepts model is able to make predictions at the population level (which fit reasonably well), while the fixed thresholds does not. This is because the latter model does not estimate population-level thresholds, but instead its estimates are limited to the subjects in the current sample.
+Moreover, @fig-evsdt-epred reveals a critical difference between the models. The random-intercepts model is able to make predictions at the population level (which fit reasonably well), while the fixed thresholds model does not. This is because the latter model does not estimate population-level thresholds, but instead its estimates are limited to the subjects in the current sample.
 
-We now conclude the tutorial section on estimating basic signal detection theoretic models of data using (multilevel) bayesian regression models, and turn toward more advanced SDT models.
+We now conclude the tutorial section on estimating basic signal detection theoretic models of data using (multilevel) Bayesian regression models, and turn toward more advanced SDT models.
 
 ```{r}
 #| label: model-comparison
@@ -1642,7 +1642,7 @@ In this section, we cover the estimation of two generalizations of the SDT model
 
 The models discussed above have all assumed that the latent evidence distributions associated with signal and noise trials have the same variability. Accordingly, in more general treatments, the model above is known as the equal variance SDT (EVSDT) model. However, when tested, this assumption is consistently found inadequate: Experiments have repeatedly shown that the signal distribution has greater variance than the noise distribution in a wide variety of subject domains. For example, @koen_examining_2013 reported increased signal distribution variability across four memory experiments.
 
-A generalization of the EVSDT model, the unequal variance (UVSDT) model adds one parameter to estimate the signal distribution's variance. Recall that the noise distribution's standard deviation is fixed to 1: The latent evidence scale has no natural unit, so this choice is done to identify the model. Importantly, we cannot estimate this additional parameter for binary outcomes (Yes/No task), and so below focus on the rating data.
+A generalization of the EVSDT model, the unequal variance (UVSDT) model adds one parameter to estimate the signal distribution's variance. Recall that the noise distribution's standard deviation is fixed to 1: The latent evidence scale has no natural unit, so this choice is done to identify the model. Importantly, we cannot estimate this additional parameter for binary outcomes (Yes/No task), and so below we focus on the rating data.
 
 The UVSDT model, for one participant's data, is a generalization of @eq-thresholds
 
@@ -1779,7 +1779,7 @@ ggplot() +
 
 ## UVSDT for multiple participants
 
-Above, we fit the UVSDT model for a single subject. However, we typically want to discuss inferences about the population, not individual subjects. Further, if we wish to discuss individual subjects, we should place them in the context of other subjects. A multilevel model accomplishes these goals by including both population- and subject-level parameters. We extend the code from @lst-uvsdt1 to a hierarchical model by specifying varying parameters across participants @lst-uvsdt.
+Above, we fit the UVSDT model for a single subject. However, we typically want to discuss inferences about the population, not individual subjects. Further, if we wish to discuss individual subjects, we should place them in the context of other subjects. A multilevel model accomplishes these goals by including both population- and subject-level parameters. We extend the code from @lst-uvsdt1 to a hierarchical model by specifying varying parameters across participants (@lst-uvsdt).
 
 Using `|p|` in both formulas (`p` is an arbitrary label) tells brms to estimate correlations between the subject-specific effects in the two formulas, so that, for example, subjects' *d'*s and their signal distributions' standard deviations can be correlated. There will only be one standard deviation associated with the thresholds; that is, the model assumes that subjects vary around the mean threshold similarly for all thresholds. We can then estimate the model as before.
 
@@ -1830,7 +1830,7 @@ Let's first focus on the Regression Coefficients: The effects for the "average p
 
 ## Mixture SDT model
 
-While the unequal variances SDT model fits observer data better than does the equal variances model, it provides no explanation to why the latent variances might differ. One explanation for this difference is that observers might, on a subset of trials, be inattentive to the task:
+While the unequal variances SDT model fits observer data better than does the equal variances model, it provides no explanation for why the latent variances might differ. One explanation for this difference is that observers might, on a subset of trials, be inattentive to the task:
 
 >An inattentive observer dozes off, or at least drifts into reverie, on some proportion of trials; because failing to respond is usually discouraged, this leads to an unknown number of d′=0 trials, ones on which the observer responds despite not having paid attention, mixed in with the others [@macmillan_detection_2005, p. 46]
 
@@ -1893,9 +1893,9 @@ Extending this model to multiple participants with a multilevel model is concept
 
 Signal Detection Theory is "one of the greatest successes of mathematical psychology" [@wickensElementarySignalDetection2001]. It is used to guide theorizing and data analyses in a wide variety of research areas in psychology where the experimental tasks involve detecting, or indicating one's confidence in, the presence of a signal. Those "signals" can be previously seen images or words, perceptual stimuli corrupted by noise, marks of illness, and more. The theory itself is established and further made accessible in widely read texts [@greenSignalDetectionTheory1966; @macmillan_detection_2005].
 
-While many SDT models are accessible to researchers via well-known computational formulas [@stanislaw_calculation_1999], those don't always easily generalize to more complex research designs, and can ignore important sources of variability [e.g. due to item heterogeneity @rouder_introduction_2005; see also @rouder_signal_2007]. Moreover, these calculations introduce added complexity to researchers, who do not always recognize that the models can be estimated with standard tools, such as Generalized Linear (Mixed) Models [GLMM; @decarlo_signal_1998; @decarlo_using_2003] that are straightforward to generalize to more complex research designs.
+While many SDT models are accessible to researchers via well-known computational formulas [@stanislaw_calculation_1999], those don't always easily generalize to more complex research designs, and can ignore important sources of variability [e.g. due to item heterogeneity, @rouder_introduction_2005; see also @rouder_signal_2007]. Moreover, these calculations introduce added complexity to researchers, who do not always recognize that the models can be estimated with standard tools, such as Generalized Linear (Mixed) Models [GLMM; @decarlo_signal_1998; @decarlo_using_2003] that are straightforward to generalize to more complex research designs.
 
-My aim with this tutorial was to provide an introduction to how the GLMM can be used to estimate a variety of SDT models, ranging from single-subject analyses to multilevel unequal variances models, and a mixture model that account for attention lapses, using bayesian regression methods implemented in the brms R package [@rcoreteamLanguageEnvironmentStatistical2025; @burkner_brms:_2017].
+My aim with this tutorial was to provide an introduction to how the GLMM can be used to estimate a variety of SDT models, ranging from single-subject analyses to multilevel unequal variances models, and a mixture model that accounts for attention lapses, using Bayesian regression methods implemented in the brms R package [@rcoreteamLanguageEnvironmentStatistical2025; @burkner_brms:_2017].
 
 # Disclosures
 
@@ -1918,7 +1918,7 @@ Writing -- Review & Editing: MV
 
 ## Competing interests
 
-The author(s) declare no competing interests.
+The author declares no competing interests.
 
 # References
 
@@ -2283,7 +2283,7 @@ BRMS_BACKEND="stanli"
 BRMS_THREADS=2
 ```
 
-In the above, I've specified three environment variables available in R. `MAX_CORES=8` indicates that computations can use up to 8 CPU cores. `BRMS_BACKEND="stanli"` indicates that I want `brms::brm()` to use the "stanli" Stan backend for sampling posterior draws. `BRMS_THREADS=2` will be used in `brms::brm()` to run each chain on two CPU threads. However, specifying the environment variables here only makes them available to R, but not make R use them. I specify the variables here, instead of in my R scripts, so that they are easier to find and modify by other users (or myself on another computer, for example.) To make use of these variables, I set them as R's global options, as below (which I put on the top of my R scripts and Quarto documents):
+In the above, I've specified three environment variables available in R. `MAX_CORES=8` indicates that computations can use up to 8 CPU cores. `BRMS_BACKEND="stanli"` indicates that I want `brms::brm()` to use the "stanli" Stan backend for sampling posterior draws. `BRMS_THREADS=2` will be used in `brms::brm()` to run each chain on two CPU threads. However, specifying the environment variables here only makes them available to R, but does not make R use them. I specify the variables here, instead of in my R scripts, so that they are easier to find and modify by other users (or myself on another computer, for example.) To make use of these variables, I set them as R's global options, as below (which I put on the top of my R scripts and Quarto documents):
 
 ```r
 options(
