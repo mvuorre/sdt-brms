@@ -179,13 +179,11 @@ The participants then decide, based on whether current evidence exceeds their cr
 #| fig-asp: 0.66
 #| cache: false
 
-# Example data (pid=7)
+# Illustrative parameter values, chosen so annotations don't overlap
+dprime <- 2
+crit <- -0.5 # A liberal criterion
 maxl <- dnorm(0) # Highest likelihood
-zhr <- 0.86
-zfr <- -0.10
-crit <- -(zhr + zfr) / 2
-dprime <- zhr - zfr
-kloc <- crit + dprime / 2 # criterion location relative to the noise mean (-zfr)
+kloc <- crit + dprime / 2 # criterion location relative to the noise mean
 cl <- dnorm(dprime / 2) # Likelihood at intersection
 ry <- .01 # Response type annotation y-coordinate
 
@@ -196,7 +194,7 @@ pa <- ggplot() +
   ) +
   scale_x_continuous(
     "Evidence",
-    breaks = -3:3
+    breaks = -3:(3 + dprime)
   ) +
   scale_y_continuous(
     "Density",
@@ -310,7 +308,8 @@ pa <- ggplot() +
     "$c$",
     x = (dprime / 2 + kloc) / 2,
     y = cl,
-    vjust = 1.25
+    hjust = 0.5,
+    vjust = -0.5
   ) +
   theme(
     axis.ticks.y = element_blank(),
