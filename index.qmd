@@ -463,6 +463,7 @@ sdt <- sdt |>
 #| tbl-cap: "Four subjects' aggregated response classifications."
 
 head(sdt, 4) |>
+  select(pid, hit, miss, fa, cr, hr, fr) |>
   tt() |>
   format_tt()
 ```
@@ -1711,7 +1712,15 @@ tbl_uvsdt1 <- as_draws_df(
 #| label: tbl-uvsdt-1
 #| tbl-cap: Table of key parameters' summaries from one participant's UVSDT model.
 
-tt(tbl_uvsdt1)
+tbl_uvsdt1 |>
+  rename(
+    Parameter = variable,
+    Mean = mean,
+    SD = sd,
+    `l-95% CI` = q2.5,
+    `u-95% CI` = q97.5
+  ) |>
+  tt()
 ```
 
 From @tbl-uvsdt-1 we find an estimated signal distribution standard deviation of approximately 1.24 (posterior mean), and a $d_a$ of approximately 1.36, smaller than the distance between the means in noise-SD units (`b_stimulusOld` = 1.54) because the signal distribution is wider. Plotting the model's implied distributions illustrates this graphically (@fig-uvsdt1).
@@ -1947,11 +1956,17 @@ z_rates <- linpred_draws(fit_glm, x, value = "rate") |>
 #| tbl-cap: "Model-predicted hit (stimulus=Old) and false alarm (stimulus=New) rates of responding 'Old'."
 
 bind_rows(
-  "Rates" = rates,
-  "zRates" = z_rates,
-  .id = "Type"
+  "Rate" = rates,
+  "z-score" = z_rates,
+  .id = "Scale"
 ) |>
-  select(Type, stimulus, rate, .lower, .upper) |>
+  select(
+    Scale,
+    Stimulus = stimulus,
+    Mean = rate,
+    `l-95% CI` = .lower,
+    `u-95% CI` = .upper
+  ) |>
   tt()
 ```
 
