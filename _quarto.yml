@@ -3,10 +3,5 @@ project:
     - index.qmd
   output-dir: docs
 
-site-url: https://mvuorre.github.io/sdt-brms
-repo-url: https://github.com/mvuorre/sdt-brms
-archive-url: https://doi.org/10.5281/zenodo.23366517
-preprint-url: https://osf.io/preprints/psyarxiv/vtfc3
-
 execute:
   freeze: auto
