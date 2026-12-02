@@ -145,6 +145,7 @@ options(
   brms.threads = as.numeric(Sys.getenv("BRMS_THREADS", 1)),
   mc.cores = as.numeric(Sys.getenv("MAX_CORES", 4)),
   brms.short_summary = TRUE,
+  brms.file_refit = "on_change",
   tinytable_tt_digits = 2,
   digits = 2,
   readr.show_col_types = FALSE,
@@ -273,7 +274,7 @@ pa <- ggplot() +
     y = ry,
     yend = ry,
     linewidth = 0.25,
-    arrow = arrow(length = unit(4, "pt"), type = "closed"),
+    arrow = arrow(length = unit(4, "pt"), type = "closed")
   ) +
   annotate_text(
     '"Yes"',
@@ -421,6 +422,7 @@ First, responses from a Yes/No task are divided into four categories: hits (resp
 #| lst-label: lst-sdt1
 #| lst-cap: "Classifying Yes/No trials into hits, misses, false alarms, and correct rejections using the `case_when()` function from the dplyr R package."
 #| echo: true
+#| code-fold: show
 
 sdt <- dat |>
   mutate(
@@ -444,6 +446,7 @@ After classifying trials, we aggregate participants' data to hit (hits / (hits +
 #| lst-label: lst-sdt2
 #| lst-cap: "Aggregating classified trials to counts per participant, and calculating hit and false alarm rates."
 #| echo: true
+#| code-fold: show
 
 sdt <- sdt |>
   count(pid, type) |>
@@ -491,6 +494,7 @@ It is important to note that most treatments use a minus sign in the calculation
 #| lst-label: lst-sdt3
 #| lst-cap: "Calculating z-scored hit and false alarm rates and the SDT parameters *c* and *d'*."
 #| echo: true
+#| code-fold: show
 
 sdt <- sdt |>
   mutate(
@@ -525,9 +529,9 @@ The `sdt` data frame (@tbl-sdt) now has every participant's *d'* and *c*, and th
 #| fig-cap: "**Left.** The signal detection model for three participants. The two curves are the noise (dashed) and signal distributions (solid); the vertical line represents the response criterion, located at *c* + *d'*/2 relative to the noise distribution's mean. *d'* is the distance between the two distributions' means. Of these three participants, 29 has the lowest *c* and therefore the most liberal response bias. Participant 19 has the smallest *d'* and therefore the worst ability to discriminate between new and old items. **Right.** Scatterplot of all participants' criteria and d', with the three participants shown in the left panel highlighted in bold font."
 #| fig-asp: 0.7
 
-pids <- c(19, 20, 29)
+pids_sdt <- c(19, 20, 29)
 pa <- sdt |>
-  filter(pid %in% pids) |>
+  filter(pid %in% pids_sdt) |>
   ggplot() +
   scale_y_continuous(
     "Density",
@@ -568,7 +572,7 @@ pb <- sdt |>
   geom_text(
     aes(
       label = pid,
-      fontface = ifelse(pid %in% pids, "bold", "plain")
+      fontface = ifelse(pid %in% pids_sdt, "bold", "plain")
     )
   ) +
   scale_x_continuous(
@@ -845,6 +849,7 @@ Above we calculated *d'* and *c* for every participant in the sample. We can the
 #| lst-label: lst-sdt-agg
 #| lst-cap: "Aggregating a sample's *c* and *d'*."
 #| echo: true
+#| code-fold: show
 
 sdt_agg <- sdt |>
   summarise(
@@ -962,14 +967,16 @@ summary(fit_glmm)
 These estimates tell us that the average person in the population from which our sample was drawn has a somewhat liberal response bias and good ability to discriminate old from new items. To clarify the correspondence between the two estimation methods, we can compare these population-level parameters of this model to the sample summary statistics we calculated above. The posterior means map to the calculated means, and the posterior standard deviations match the calculated standard errors (@tbl-sdt-agg). I also visualize these estimates in @fig-glmm.
 
 ```{r}
+#| label: rho
+
 rho <- posterior_summary(
   fit_glmm,
   variable = "cor_pid__Intercept__stimulus1"
 ) |>
-  number()
+  number(accuracy = .01)
 ```
 
-However, the GLMM also returns estimates of the parameters' (co)variation in the population. Notice that we also calculated the sample standard deviations, but we have no estimates of uncertainty in those point estimates (@tbl-sdt-agg). The GLMM, on the other hand, provides full posterior distributions for these parameters. The heterogeneity parameters are reported in the Multilevel Hyperparameters section, above. The estimated correlation between $-c$ and *d'* is positive (`r rho[1]`, 95%CI [`r rho[3]`, `r rho[4]`]), suggesting that participants with better discriminability tend to be more liberal, but the estimate is uncertain and compatible with no correlation in the population. The two standard deviations are visualized in the middle panel of @fig-glmm.
+However, the GLMM also returns estimates of the parameters' (co)variation in the population. Notice that we also calculated the sample standard deviations, but we have no estimates of uncertainty in those point estimates (@tbl-sdt-agg). The GLMM, on the other hand, provides full posterior distributions for these parameters. The heterogeneity parameters are reported in the Multilevel Hyperparameters section, above. The estimated correlation between $-c$ and *d'* is positive (`{r} rho[1]`, 95%CI [`{r} rho[3]`, `{r} rho[4]`]), suggesting that participants with better discriminability tend to be more liberal, but the estimate is uncertain and compatible with no correlation in the population. The two standard deviations are visualized in the middle panel of @fig-glmm.
 
 ::: {.place arguments='top, scope: "parent", float: true'}
 
@@ -999,22 +1006,15 @@ pa <- as_draws_df(fit_glmm, variable = "b_", regex = TRUE) |>
     x = "Criterion ($c$)",
     y = "Sensitivity ($d'$)"
   ) +
-  coord_cartesian(expand = 0) +
-  theme(
-    axis.title = element_typst(),
-    aspect.ratio = 1,
-    legend.position = "bottom",
-    legend.title = element_blank()
-  )
+  coord_cartesian(expand = 0)
 
 pb <- as_draws_df(fit_glmm, variable = "sd_", regex = TRUE) |>
   ggplot(aes(sd_pid__Intercept, sd_pid__stimulus1)) +
   s_f_g() +
   stat_density_2d(
-    aes(fill = after_stat(density)),
+    aes(fill = after_stat(ndensity)),
     geom = "raster",
-    contour = F,
-    show.legend = FALSE,
+    contour = FALSE,
     n = 201
   ) +
   geom_point(
@@ -1027,10 +1027,6 @@ pb <- as_draws_df(fit_glmm, variable = "sd_", regex = TRUE) |>
   labs(
     x = "SD of $c$ ($tau_0$)",
     y = "SD of $d'$ ($tau_1$)"
-  ) +
-  theme(
-    aspect.ratio = 1,
-    axis.title = element_typst()
   )
 
 intercepts <- coef(fit_glmm)$pid[,, "Intercept"] |>
@@ -1058,12 +1054,11 @@ pc <- left_join(intercepts, slopes, by = "pid") |>
     aes(x = crit, xend = crit_2, y = dprime, yend = dprime_2),
     linewidth = .3,
     arrow = arrow(length = unit(3, "pt"), type = "closed")
-  ) +
-  theme(aspect.ratio = 1)
+  )
 
-((pa | pb | pc) +
-  plot_layout(guides = "collect")) &
+(pa | pb | pc) &
   theme(
+    aspect.ratio = 1,
     axis.title = element_typst(),
     legend.position = "none"
   )
@@ -1097,7 +1092,6 @@ dat2 |>
 #| label: tbl-sdt2
 #| tbl-cap: "Aggregated example data from subject 1 in the control condition of Koen et al. (2013), Experiment 2. First and last two rows are shown for brevity."
 
-set.seed(1234)
 dat2 |>
   filter(pid == 1) |>
   slice(c(1:2, 11:12)) |>
@@ -1170,6 +1164,9 @@ The five intercepts are the five thresholds, and `stimulusOld` is *d'*. We can n
 #| fig-cap: "Signal detection model of participant 1's rating data, visualized from the parameters' posterior means. The two distributions are the noise distribution (dashed) and the signal distribution (solid). Vertical lines indicate the estimated thresholds."
 #| fig-asp: 0.5
 
+# Posterior means of the parameters
+est_evsdt1 <- fixef(fit_evsdt1)[, "Estimate"]
+
 ggplot() +
   scale_y_continuous(
     "Density",
@@ -1180,9 +1177,7 @@ ggplot() +
   ) +
   stat_slab(
     data = tibble(m = 0, s = 1),
-    aes(
-      xdist = dist_normal(mu = m, sd = s),
-    ),
+    aes(xdist = dist_normal(mu = m, sd = s)),
     p_limits = P_LIMITS,
     color = "black",
     linewidth = .33,
@@ -1190,17 +1185,16 @@ ggplot() +
     fill = NA
   ) +
   geom_vline(
-    aes(xintercept = fixef(fit_evsdt1)[1:5, 1]),
+    xintercept = est_evsdt1[str_detect(names(est_evsdt1), "^Intercept")],
     linewidth = 0.25
   ) +
   stat_slab(
-    aes(xdist = dist_normal(mu = fixef(fit_evsdt1)[6, 1], sd = 1)),
+    aes(xdist = dist_normal(mu = est_evsdt1["stimulusOld"], sd = 1)),
     p_limits = P_LIMITS,
     color = "black",
     linewidth = .33,
     fill = NA
   ) +
-  labs(x = "Evidence", y = "Density") +
   theme(
     axis.ticks.y = element_blank(),
     axis.text.y = element_blank()
@@ -1238,7 +1232,7 @@ fit_evsdt <- brm(
   response | weights(n) ~
     stimulus + (stimulus | pid),
   family = cumulative(link = "probit"),
-  data = filter(dat2),
+  data = dat2,
   file = "cache/brm-glmm-evsdt"
 )
 ```
@@ -1285,10 +1279,10 @@ coefs_evsdt <- bind_rows(
     mutate(pid = "Population")
 )
 
-pids <- c("19", "22", "36")
+pids_rating <- c("19", "22", "36")
 
 pa <- coefs_evsdt |>
-  filter(pid %in% c(pids, "Population")) |>
+  filter(pid %in% c(pids_rating, "Population")) |>
   ggplot() +
   scale_y_continuous(
     "Density",
@@ -1308,7 +1302,7 @@ pa <- coefs_evsdt |>
   ) +
   geom_vline(
     data = coefs_evsdt |>
-      filter(pid %in% c(pids, "Population")) |>
+      filter(pid %in% c(pids_rating, "Population")) |>
       pivot_longer(`Intercept[1]`:`Intercept[5]`),
     aes(xintercept = value),
     linewidth = 0.25
@@ -1320,7 +1314,6 @@ pa <- coefs_evsdt |>
     linewidth = .33,
     fill = NA
   ) +
-  labs(x = "Evidence", y = "Density") +
   facet_wrap("pid", ncol = 2, axes = "all_x") +
   theme(
     axis.ticks.y = element_blank(),
@@ -1386,7 +1379,8 @@ To help clarify the difference between these two models, I show the implied late
 #| fig-width: !expr fig_full
 #| fig-asp: 0.36
 
-tmp <- spread_draws(
+# Subject-specific d's (deviations + population mean) and population d'
+dprime_pids <- spread_draws(
   fit_evsdt_thresholds,
   r_pid[pid, variable],
   b_stimulusOld
@@ -1394,12 +1388,12 @@ tmp <- spread_draws(
   mutate(r_pid = r_pid + b_stimulusOld) |>
   mean_qi(r_pid) |>
   mutate(pid = as.character(pid)) |>
-  filter(pid %in% pids)
-tmp2 <- spread_draws(fit_evsdt_thresholds, b_stimulusOld) |>
+  filter(pid %in% pids_rating)
+dprime_pop <- spread_draws(fit_evsdt_thresholds, b_stimulusOld) |>
   mean_qi(r_pid = b_stimulusOld) |>
   mutate(pid = "Population")
-pb <- tmp |>
-  bind_rows(tmp2) |>
+pb <- dprime_pids |>
+  bind_rows(dprime_pop) |>
   ggplot() +
   scale_y_continuous(
     "Density",
@@ -1417,7 +1411,7 @@ pb <- tmp |>
   geom_vline(
     data = spread_draws(fit_evsdt_thresholds, b_Intercept[pid, threshold]) |>
       mutate(pid = as.character(pid)) |>
-      filter(pid %in% pids) |>
+      filter(pid %in% pids_rating) |>
       mean_qi(),
     aes(xintercept = b_Intercept),
     linewidth = 0.25
@@ -1429,8 +1423,6 @@ pb <- tmp |>
     linewidth = .33,
     fill = NA
   ) +
-  labs(x = "Evidence", y = "Density") +
-  # facet_wrap("pid", nrow = 1) +
   theme(
     axis.ticks.y = element_blank(),
     axis.text.y = element_blank()
@@ -1447,13 +1439,10 @@ pb <- tmp |>
 
 :::
 
-Given these two different models for essentially the same analytic problem, it is then critical to compare their key parameters. In @fig-glmm-thresholds2, I show *d'*s from both models for every participant. As shown, while the participant-specific parameters differ between models, the differences are small and their rank-orderings are very similar. Moreover, the population-level *d'* is nearly identical between models.
-
 ```{r}
-#| label: fig-glmm-thresholds2
-#| fig-cap: "Comparison of d' parameters from multilevel rating model with random subject-specific intercepts (blue) and fixed subject-specific thresholds (red). **Left.** Posterior means and 95%CIs of d' from both models; estimates are comparable and rank orders are reasonably similar. **Right.** Scatterplot of subject-specific d' from the two models shows they are strongly correlated (correlation of posterior means *r* = .88, 95%CI [.80, .93]). Filled point and intervals indicate the population-level d' and its 95%CI."
-#| fig-asp: 0.55
+#| label: dprime-comparison
 
+# Subject-specific d's from both models
 coef_evsdt <- spread_draws(fit_evsdt, r_pid[pid, variable], b_stimulusOld) |>
   filter(variable == "stimulusOld") |>
   mutate(r_pid = r_pid + b_stimulusOld) |>
@@ -1475,8 +1464,28 @@ coef_evsdt_both <- bind_rows(
   "Random intercept" = coef_evsdt,
   "Fixed thresholds" = coef_evsdt_thresholds,
   .id = "Model"
-) |>
-  mutate(rank = rank(r_pid), .by = Model)
+)
+coef_evsdt_both_wide <- coef_evsdt_both |>
+  select(Model, pid, r_pid) |>
+  pivot_wider(names_from = Model, values_from = r_pid)
+
+# Correlation of the two models' posterior means
+dprime_cor <- cor.test(
+  coef_evsdt_both_wide$`Random intercept`,
+  coef_evsdt_both_wide$`Fixed thresholds`
+)
+dprime_cor <- number(
+  c(dprime_cor$estimate, dprime_cor$conf.int),
+  accuracy = .01
+)
+```
+
+Given these two different models for essentially the same analytic problem, it is then critical to compare their key parameters. In @fig-glmm-thresholds2, I show *d'*s from both models for every participant. As shown, while the participant-specific parameters differ between models, the differences are small and their rank-orderings are very similar (correlation of posterior means *r* = `{r} dprime_cor[1]`, 95%CI [`{r} dprime_cor[2]`, `{r} dprime_cor[3]`]). Moreover, the population-level *d'* is nearly identical between models.
+
+```{r}
+#| label: fig-glmm-thresholds2
+#| fig-cap: "Comparison of d' parameters from multilevel rating model with random subject-specific intercepts (blue) and fixed subject-specific thresholds (red). **Left.** Posterior means and 95%CIs of d' from both models; estimates are comparable and rank orders are reasonably similar. **Right.** Scatterplot of subject-specific d' from the two models shows they are strongly correlated. Filled point and intervals indicate the population-level d' and its 95%CI."
+#| fig-asp: 0.55
 
 LIMITS <- c(-0.1, 2.5)
 
@@ -1487,8 +1496,7 @@ pa <- coef_evsdt_both |>
     palette = "Set1"
   ) +
   scale_x_continuous(
-    "Sensitivity ($d'$)",
-    limits = LIMITS
+    "Sensitivity ($d'$)"
   ) +
   labs(y = "Subject") +
   geom_pointrange(
@@ -1499,17 +1507,13 @@ pa <- coef_evsdt_both |>
     shape = 21,
     fill = "white"
   ) +
+  coord_cartesian(xlim = LIMITS) +
   theme(
     axis.title = element_typst(),
     legend.position = "none",
-    legend.direction = "horizontal",
-    legend.title = element_blank(),
     axis.text.y = element_blank(),
     axis.ticks.y = element_blank()
   )
-coef_evsdt_both_wide <- coef_evsdt_both |>
-  select(Model, pid, r_pid) |>
-  pivot_wider(names_from = Model, values_from = r_pid)
 pb <- coef_evsdt_both_wide |>
   ggplot(aes(`Random intercept`, `Fixed thresholds`)) +
   geom_abline(
@@ -1547,53 +1551,48 @@ Finally, to conclude this diversion to the two different ways in which the SDT m
 #| fig-width: !expr fig_full
 #| fig-asp: 0.4
 
-tmp1 <- dat2 |>
-  filter(pid %in% pids) |>
-  distinct(pid, stimulus) |>
-  add_epred_draws(fit_evsdt) |>
-  mean_qi()
+# Predicted proportions from the random intercepts model
+epred_evsdt <- bind_rows(
+  dat2 |>
+    filter(pid %in% pids_rating) |>
+    distinct(pid, stimulus) |>
+    add_epred_draws(fit_evsdt) |>
+    mean_qi(),
+  dat2 |>
+    distinct(stimulus) |>
+    add_epred_draws(fit_evsdt, re_formula = NA) |>
+    mean_qi() |>
+    mutate(pid = "Population")
+)
 
-tmp1.pop <- dat2 |>
-  distinct(stimulus) |>
-  add_epred_draws(fit_evsdt, re_formula = NA) |>
-  mean_qi() |>
-  mutate(pid = "Population")
-
-tmp1 <- bind_rows(tmp1, tmp1.pop)
-
-tmp2 <- dat2 |>
-  filter(pid %in% pids) |>
+# Predicted proportions from the fixed thresholds model
+epred_thresholds <- dat2 |>
+  filter(pid %in% pids_rating) |>
   distinct(pid, stimulus) |>
   add_epred_draws(fit_evsdt_thresholds) |>
   mean_qi()
 
-tmp3 <- dat2 |>
-  filter(pid %in% pids) |>
-  summarise(
-    nn = sum(n),
-    .by = c(pid, stimulus, response)
-  ) |>
-  mutate(p = nn / sum(nn), .by = c(pid, stimulus)) |>
+# Observed proportions
+props_data <- bind_rows(
+  dat2 |>
+    filter(pid %in% pids_rating) |>
+    summarise(
+      nn = sum(n),
+      .by = c(pid, stimulus, response)
+    ) |>
+    mutate(p = nn / sum(nn), .by = c(pid, stimulus)),
+  dat2 |>
+    summarise(
+      nn = sum(n),
+      .by = c(stimulus, response)
+    ) |>
+    mutate(p = nn / sum(nn), pid = "Population", .by = stimulus)
+) |>
   mutate(.category = factor(response), .epred = p, .keep = "unused")
 
-tmp3.pop <- dat2 |>
-  summarise(
-    nn = sum(n),
-    .by = c(stimulus, response)
-  ) |>
-  mutate(p = nn / sum(nn), .by = c(stimulus)) |>
-  mutate(
-    .category = factor(response),
-    .epred = p,
-    pid = "Population",
-    .keep = "unused"
-  )
-
-tmp3 <- bind_rows(tmp3, tmp3.pop)
-
 bind_rows(
-  "Random intercept" = tmp1,
-  "Fixed thresholds" = tmp2,
+  "Random intercept" = epred_evsdt,
+  "Fixed thresholds" = epred_thresholds,
   .id = "Model"
 ) |>
   ggplot(aes(.category, .epred)) +
@@ -1605,7 +1604,7 @@ bind_rows(
   scale_color_brewer(
     palette = "Set1"
   ) +
-  geom_col(data = tmp3, fill = "grey70") +
+  geom_col(data = props_data, fill = "grey70") +
   geom_pointrange(
     aes(ymin = .lower, ymax = .upper, color = Model),
     linewidth = 0.33,
@@ -1625,6 +1624,7 @@ Moreover, @fig-evsdt-epred reveals a critical difference between the models. The
 We now conclude the tutorial section on estimating basic signal detection theoretic models of data using (multilevel) bayesian regression models, and turn toward more advanced SDT models.
 
 ```{r}
+#| label: model-comparison
 #| eval: false
 #| include: false
 
@@ -1730,6 +1730,9 @@ From @tbl-uvsdt-1 we find an estimated signal distribution standard deviation of
 #| fig-cap: "The unequal variance Gaussian signal detection model, visualized from the parameters' posterior means. The two distributions are the noise distribution (dashed) and the signal distribution (solid). Vertical lines are the thresholds. The distance between the two distributions' means is expressed in units of the noise distribution's standard deviation."
 #| fig-asp: 0.5
 
+# Posterior means of the parameters
+est_uvsdt1 <- fixef(fit_uvsdt1)[, "Estimate"]
+
 ggplot() +
   scale_y_continuous(
     "Density",
@@ -1739,13 +1742,11 @@ ggplot() +
     "Evidence"
   ) +
   coord_cartesian(
-    ylim = c(0, 0.4),
+    ylim = c(0, 0.4)
   ) +
   stat_slab(
     data = tibble(m = 0, s = 1),
-    aes(
-      xdist = dist_normal(mu = m, sd = s),
-    ),
+    aes(xdist = dist_normal(mu = m, sd = s)),
     p_limits = P_LIMITS,
     color = "black",
     linewidth = .33,
@@ -1754,14 +1755,14 @@ ggplot() +
     normalize = "none"
   ) +
   geom_vline(
-    aes(xintercept = fixef(fit_uvsdt1)[1:5, 1]),
+    xintercept = est_uvsdt1[str_detect(names(est_uvsdt1), "^Intercept")],
     linewidth = 0.25
   ) +
   stat_slab(
     aes(
       xdist = dist_normal(
-        mu = fixef(fit_uvsdt1)[6, 1],
-        sd = exp(-fixef(fit_uvsdt1)[7, 1])
+        mu = est_uvsdt1["stimulusOld"],
+        sd = exp(-est_uvsdt1["disc_stimulusOld"])
       )
     ),
     p_limits = P_LIMITS,
@@ -1770,7 +1771,6 @@ ggplot() +
     fill = NA,
     normalize = "none"
   ) +
-  labs(x = "Evidence", y = "Density") +
   theme(
     axis.ticks.y = element_blank(),
     axis.text.y = element_blank()
@@ -1938,6 +1938,7 @@ Above, we discussed the common SDT metrics *c* and *d'* that index a respondent'
 #| lst-label: lst-calc-rates
 #| lst-cap: "Calculate predicted rates from a single subject's model."
 #| echo: true
+#| code-fold: show
 
 # Predict outcomes for these predictors
 x <- tibble(stimulus = c("New", "Old"))
@@ -2045,12 +2046,12 @@ Having calculated the hit and false alarm rates in both their natural and probit
 #| fig-asp: 0.52
 
 set.seed(12)
-pids <- sample(unique(roc_dat$pid), 4)
+pids_roc <- sample(unique(roc_dat$pid), 4)
 pa <- roc_dat |>
   filter(
     name == "p",
     response > 1,
-    pid %in% pids
+    pid %in% pids_roc
   ) |>
   ggplot(aes(fr, hr, group = pid)) +
   geom_abline(lty = 2, linewidth = .25) +
@@ -2067,14 +2068,13 @@ pa <- roc_dat |>
       filter(
         name == ".epred",
         response > 1,
-        pid %in% pids
+        pid %in% pids_roc
       ),
     aes(label = response),
     color = "red"
   ) +
   facet_wrap("pid", nrow = 2) +
   theme(
-    legend.position = "none",
     aspect.ratio = 1,
     panel.spacing = unit(plot_font_size, "pt")
   )
@@ -2125,7 +2125,7 @@ roc_evsdt <- bind_rows(
     r_pid[pid, parameter],
     b_stimulusOld
   ) |>
-    filter(parameter == "stimulusOld", pid %in% pids) |>
+    filter(parameter == "stimulusOld", pid %in% pids_roc) |>
     ungroup() |>
     mutate(
       # Calculate subject-specific estimate from mean and deviation
@@ -2168,7 +2168,7 @@ roc_uvsdt <- bind_rows(
     b_stimulusOld,
     b_disc_stimulusOld
   ) |>
-    filter(parameter == "stimulusOld", pid %in% pids) |>
+    filter(parameter == "stimulusOld", pid %in% pids_roc) |>
     ungroup() |>
     mutate(
       b_stimulusOld = b_stimulusOld + r_pid,
@@ -2197,7 +2197,7 @@ We then visualize these ROCs together in @fig-roc-model. The last panels show th
 #| fig-asp: 0.45
 
 # All ROCs
-tmp <- bind_rows(
+roc_models <- bind_rows(
   "EVSDT" = roc_evsdt,
   "UVSDT" = roc_uvsdt,
   .id = "Model"
@@ -2207,7 +2207,7 @@ tmp <- bind_rows(
 
 pa <- roc_dat |>
   filter(
-    pid %in% pids,
+    pid %in% pids_roc,
     response > 1,
     name == "p"
   ) |>
@@ -2227,7 +2227,7 @@ pa <- roc_dat |>
   geom_abline(linetype = 2, linewidth = .25) +
   geom_point(shape = 21, aes(ymin = NULL, ymax = NULL)) +
   geom_lineribbon(
-    data = tmp,
+    data = roc_models,
     aes(
       color = Model,
       fill = stage(Model, after_scale = alpha(fill, .1)),
