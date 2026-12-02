@@ -5,6 +5,10 @@
       {
         "Name": "CRAN",
         "URL": "https://cran.rstudio.com"
+      },
+      {
+        "Name": "yousa-mirage",
+        "URL": "https://yousa-mirage.r-universe.dev"
       }
     ]
   },
@@ -770,12 +774,12 @@
     },
     "brms": {
       "Package": "brms",
-      "Version": "2.23.2",
-      "Source": "GitHub",
+      "Version": "2.24.0",
+      "Source": "Repository",
       "Encoding": "UTF-8",
       "Type": "Package",
       "Title": "Bayesian Regression Models using 'Stan'",
-      "Date": "2025-09-12",
+      "Date": "2026-11-27",
       "Authors@R": "c(person(\"Paul-Christian\", \"Bürkner\", email = \"paul.buerkner@gmail.com\", role = c(\"aut\", \"cre\")), person(\"Jonah\", \"Gabry\", role = c(\"ctb\")), person(\"Sebastian\", \"Weber\", role = c(\"ctb\")), person(\"Andrew\", \"Johnson\", role = c(\"ctb\")), person(\"Martin\", \"Modrak\", role = c(\"ctb\")), person(\"Hamada S.\", \"Badr\", role = c(\"ctb\")), person(\"Frank\", \"Weber\", role = c(\"ctb\")), person(\"Aki\", \"Vehtari\", role = c(\"ctb\")), person(\"Mattan S.\", \"Ben-Shachar\", role = c(\"ctb\")), person(\"Hayden\", \"Rabel\", role = c(\"ctb\")), person(\"Simon C.\", \"Mills\", role = c(\"ctb\")), person(\"Stephen\", \"Wild\", role = c(\"ctb\")), person(\"Ven\", \"Popov\", role = c(\"ctb\")), person(\"Ioannis\", \"Kosmidis\", role = c(\"ctb\")), person(\"Ben\", \"Schneider\", role = c(\"ctb\")), person(\"Noa\", \"Kallioinen\", role = c(\"ctb\")), person(\"Wellington J.\", \"Silva\", role = c(\"ctb\")), person(\"Luiz\", \"Carvalho\", role = c(\"ctb\")), person(\"Sermet\", \"Pekin\", role = c(\"ctb\")), person(\"Florence\", \"Bockting\", role = c(\"ctb\")))",
       "Depends": [
         "R (>= 3.6.0)",
@@ -853,12 +857,7 @@
       "Config/roxygen2/version": "8.1.0",
       "Author": "Paul-Christian Bürkner [aut, cre], Jonah Gabry [ctb], Sebastian Weber [ctb], Andrew Johnson [ctb], Martin Modrak [ctb], Hamada S. Badr [ctb], Frank Weber [ctb], Aki Vehtari [ctb], Mattan S. Ben-Shachar [ctb], Hayden Rabel [ctb], Simon C. Mills [ctb], Stephen Wild [ctb], Ven Popov [ctb], Ioannis Kosmidis [ctb], Ben Schneider [ctb], Noa Kallioinen [ctb], Wellington J. Silva [ctb], Luiz Carvalho [ctb], Sermet Pekin [ctb], Florence Bockting [ctb]",
       "Maintainer": "Paul-Christian Bürkner <paul.buerkner@gmail.com>",
-      "RemoteType": "github",
-      "RemoteHost": "api.github.com",
-      "RemoteUsername": "paul-buerkner",
-      "RemoteRepo": "brms",
-      "RemoteRef": "master",
-      "RemoteSha": "426188cdb88b194676af43731fc88b8259d3bae7"
+      "Repository": "CRAN"
     },
     "broom": {
       "Package": "broom",
@@ -2329,6 +2328,59 @@
       "Maintainer": "Claus O. Wilke <wilke@austin.utexas.edu>",
       "Repository": "CRAN"
     },
+    "ggtypst": {
+      "Package": "ggtypst",
+      "Version": "0.2.1",
+      "Source": "Repository",
+      "Title": "Render High-Quality Text and Formulas in 'ggplot2' by 'Typst'",
+      "Authors@R": "c( person(given = \"Hao\", family = \"Cheng\", role = c(\"aut\", \"cre\", \"cph\"), email = \"Yousa-Mirage@foxmail.com\"), person(given = c(\"Stein\", \"Are\"), family = \"Sæther\", role = \"ctb\") )",
+      "Author": "Hao Cheng [aut, cre, cph], Stein Are Sæther [ctb]",
+      "Maintainer": "Hao Cheng <Yousa-Mirage@foxmail.com>",
+      "Description": "Provides a seamless integration of the 'Typst' typesetting engine into 'ggplot2'. It allows users to render complex mathematical formulas, equations, and rich text directly in plot annotations, axis labels, and titles without requiring a local 'Typst' or 'LaTeX' installation.",
+      "URL": "https://github.com/Yousa-Mirage/ggtypst, https://yousa-mirage.github.io/ggtypst/",
+      "BugReports": "https://github.com/Yousa-Mirage/ggtypst/issues",
+      "License": "MIT + file LICENSE",
+      "Encoding": "UTF-8",
+      "Roxygen": "list(markdown = TRUE)",
+      "Config/rextendr/version": "0.5.0",
+      "Config/Needs/website": "pkgdown, pkgload, rmarkdown",
+      "SystemRequirements": "Cargo (Rust's package manager), rustc >= 1.92.0",
+      "Depends": [
+        "R (>= 4.3)",
+        "ggplot2"
+      ],
+      "Imports": [
+        "S7",
+        "cli",
+        "grDevices",
+        "grid",
+        "rlang"
+      ],
+      "Suggests": [
+        "ggtext",
+        "patchwork",
+        "pkgdown",
+        "png",
+        "ragg",
+        "spelling",
+        "svglite",
+        "systemfonts",
+        "testthat (>= 3.0.0)",
+        "vdiffr",
+        "withr"
+      ],
+      "Config/testthat/edition": "3",
+      "Config/testthat/parallel": "true",
+      "Collate": "'build-source.R' 'diagnostic.R' 'extendr-wrappers.R' 'fonts.R' 'grob.R' 'helper.R' 'mitex.R' 'options.R' 'plot-annotate-typst.R' 'plot-annotate-math.R' 'typst-render.R' 'plot-element-typst.R' 'plot-element-math.R' 'plot-geom-typst.R' 'plot-geom-math.R' 'scene.R' 'zzz.R'",
+      "Language": "en-US",
+      "Config/roxygen2/version": "8.1.1",
+      "Config/pak/sysreqs": "libclang-dev",
+      "Repository": "https://yousa-mirage.r-universe.dev",
+      "RemoteUrl": "https://github.com/Yousa-Mirage/ggtypst",
+      "RemoteRef": "v0.2.1",
+      "RemoteSha": "5a68af6650b7d8d0d7db7a516b76f6456ef9cf1b",
+      "NeedsCompilation": "yes"
+    },
     "globals": {
       "Package": "globals",
       "Version": "0.20.0",
@@ -2984,42 +3036,6 @@
         "stats",
         "graphics"
       ],
-      "Repository": "CRAN"
-    },
-    "latex2exp": {
-      "Package": "latex2exp",
-      "Version": "0.9.8",
-      "Source": "Repository",
-      "Type": "Package",
-      "Title": "Use LaTeX Expressions in Plots",
-      "Date": "2024-07-05",
-      "Authors@R": "person(\"Stefano\", \"Meschiari\", email=\"stefano.meschiari@gmail.com\", role=c(\"aut\", \"cre\"))",
-      "Description": "Parses and converts LaTeX math formulas to R's plotmath expressions, used to enter mathematical formulas and symbols to be rendered as text, axis labels, etc. throughout R's plotting system.",
-      "License": "MIT + file LICENSE",
-      "URL": "https://www.stefanom.io/latex2exp/, https://github.com/stefano-meschiari/latex2exp",
-      "BugReports": "https://github.com/stefano-meschiari/latex2exp/issues",
-      "Encoding": "UTF-8",
-      "Suggests": [
-        "tools",
-        "testthat",
-        "waldo",
-        "knitr",
-        "ggplot2",
-        "rmarkdown",
-        "purrr",
-        "tibble",
-        "reactable",
-        "htmltools",
-        "RCurl",
-        "rlang",
-        "dplyr"
-      ],
-      "VignetteBuilder": "knitr",
-      "RoxygenNote": "7.2.3",
-      "Language": "en-US",
-      "NeedsCompilation": "no",
-      "Author": "Stefano Meschiari [aut, cre]",
-      "Maintainer": "Stefano Meschiari <stefano.meschiari@gmail.com>",
       "Repository": "CRAN"
     },
     "lattice": {
