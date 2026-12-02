@@ -144,6 +144,7 @@ options(
   brms.backend = Sys.getenv("BRMS_BACKEND", "rstan"),
   brms.threads = as.numeric(Sys.getenv("BRMS_THREADS", 1)),
   mc.cores = as.numeric(Sys.getenv("MAX_CORES", 4)),
+  brms.iter = as.numeric(Sys.getenv("BRMS_ITER", 2000)),
   brms.short_summary = TRUE,
   brms.file_refit = "on_change",
   tinytable_tt_digits = 2,
