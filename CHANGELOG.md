@@ -11,6 +11,7 @@ Revisions based on review
 - Drop multilevel mixture model as I don't want to deal with the participant-specific thresholds in this writeup
 - Improve ROC descriptions and figures
 - Fix some typos
+- Render math in figures with Typst ({ggtypst}) instead of {latex2exp}
 - Update README links
 
 ## 0.9.0

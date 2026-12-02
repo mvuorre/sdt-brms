@@ -31,7 +31,6 @@ format:
     toc: true
     toc-depth: 1
     wordcount: true
-    codefont: iosevka
     citeproc: true
     include-before-body:
       - text: "#show <refs>: set par(hanging-indent: 1.4em)"
@@ -84,7 +83,7 @@ library(ggnewscale)
 library(posterior)
 library(distributional)
 library(patchwork)
-library(latex2exp)
+library(ggtypst)
 library(brms)
 library(tidyverse)
 ```
@@ -127,6 +126,15 @@ my_theme <- function(base_size, base_family) {
     )
 }
 theme_set(my_theme(plot_font_size, plot_font))
+# Typst-rendered text annotation
+annotate_text <- function(label, ...) {
+  annotate_typst(
+    label,
+    ...,
+    family = plot_font,
+    size = plot_font_size
+  )
+}
 
 # Model estimation options, customize in .Renviron
 dir.create("cache", FALSE)
@@ -245,9 +253,8 @@ pa <- ggplot() +
       ends = "both"
     )
   ) +
-  annotate(
-    "text",
-    label = "d'",
+  annotate_text(
+    "$d'$",
     x = dprime / 2,
     y = maxl,
     hjust = 0.5,
@@ -268,9 +275,8 @@ pa <- ggplot() +
     linewidth = 0.25,
     arrow = arrow(length = unit(4, "pt"), type = "closed"),
   ) +
-  annotate(
-    "text",
-    label = '"Yes"',
+  annotate_text(
+    '"Yes"',
     x = kloc + 0.8,
     y = ry,
     vjust = -0.5
@@ -284,9 +290,8 @@ pa <- ggplot() +
     linewidth = 0.25,
     arrow = arrow(length = unit(4, "pt"), type = "closed")
   ) +
-  annotate(
-    "text",
-    label = '"No"',
+  annotate_text(
+    '"No"',
     x = kloc - 0.8,
     y = ry,
     vjust = -0.5
@@ -299,9 +304,8 @@ pa <- ggplot() +
     yend = cl,
     arrow = arrow(length = unit(4, "pt"), type = "closed")
   ) +
-  annotate(
-    "text",
-    label = "c",
+  annotate_text(
+    "$c$",
     x = (dprime / 2 + kloc) / 2,
     y = cl,
     vjust = -0.55
@@ -566,14 +570,17 @@ pb <- sdt |>
     )
   ) +
   scale_x_continuous(
-    "Criterion (c)",
+    "Criterion ($c$)",
     breaks = pretty_breaks(5)
   ) +
   scale_y_continuous(
-    "Sensitivity (d')",
+    "Sensitivity ($d'$)",
     breaks = pretty_breaks(5)
   ) +
-  theme(aspect.ratio = 1)
+  theme(
+    aspect.ratio = 1,
+    axis.title = element_typst()
+  )
 (pa | pb) + plot_layout(widths = c(3, 7))
 ```
 
@@ -739,10 +746,11 @@ pa <- as_draws_df(fit_glm) |>
   ) +
   coord_cartesian(expand = 0) +
   labs(
-    x = TeX(r"(c = $-\beta_{0}$)"),
-    y = TeX(r"(d' = $\beta_{1}$)")
+    x = "Criterion ($c = -beta_0$)",
+    y = "Sensitivity ($d' = beta_1$)"
   ) +
   theme(
+    axis.title = element_typst(),
     aspect.ratio = 1,
     legend.position = "none",
     legend.title = element_blank()
@@ -803,12 +811,13 @@ pb <- fit_glm_all_pars |>
     scales = "free",
     labeller = labeller(
       variable = c(
-        b_Intercept = "c",
-        b_stimulus1 = "d'"
+        b_Intercept = "$c$",
+        b_stimulus1 = "$d'$"
       )
     )
   ) +
   theme(
+    strip.text = element_typst(),
     axis.ticks.y = element_blank(),
     axis.text.y = element_blank()
   )
@@ -983,11 +992,12 @@ pa <- as_draws_df(fit_glmm, variable = "b_", regex = TRUE) |>
     size = 2
   ) +
   labs(
-    x = "Criterion",
-    y = "d'"
+    x = "Criterion ($c$)",
+    y = "Sensitivity ($d'$)"
   ) +
   coord_cartesian(expand = 0) +
   theme(
+    axis.title = element_typst(),
     aspect.ratio = 1,
     legend.position = "bottom",
     legend.title = element_blank()
@@ -1011,10 +1021,13 @@ pb <- as_draws_df(fit_glmm, variable = "sd_", regex = TRUE) |>
   ) +
   coord_cartesian(expand = 0) +
   labs(
-    x = "Criterion",
-    y = "d'"
+    x = "Criterion ($c$)",
+    y = "Sensitivity ($d'$)"
   ) +
-  theme(aspect.ratio = 1)
+  theme(
+    aspect.ratio = 1,
+    axis.title = element_typst()
+  )
 
 intercepts <- coef(fit_glmm)$pid[,, "Intercept"] |>
   as.data.frame() |>
@@ -1030,11 +1043,11 @@ slopes <- coef(fit_glmm)$pid[,, "stimulus1"] |>
 pc <- left_join(intercepts, slopes, by = "pid") |>
   ggplot() +
   scale_x_continuous(
-    "Criterion",
+    "Criterion ($c$)",
     breaks = pretty_breaks(5)
   ) +
   scale_y_continuous(
-    "d'",
+    "Sensitivity ($d'$)",
     breaks = pretty_breaks(5)
   ) +
   geom_segment(
@@ -1046,7 +1059,10 @@ pc <- left_join(intercepts, slopes, by = "pid") |>
 
 ((pa | pb | pc) +
   plot_layout(guides = "collect")) &
-  theme(legend.position = "none")
+  theme(
+    axis.title = element_typst(),
+    legend.position = "none"
+  )
 ```
 
 :::
@@ -1471,7 +1487,7 @@ pa <- coef_evsdt_both |>
     palette = "Set1"
   ) +
   scale_x_continuous(
-    "d'",
+    "Sensitivity ($d'$)",
     limits = LIMITS
   ) +
   labs(y = "Subject") +
@@ -1484,6 +1500,7 @@ pa <- coef_evsdt_both |>
     fill = "white"
   ) +
   theme(
+    axis.title = element_typst(),
     legend.position = "none",
     legend.direction = "horizontal",
     legend.title = element_blank(),
